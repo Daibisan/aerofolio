@@ -12,7 +12,7 @@ Before writing code in each stage, consult the workspace's installed skills:
 - `tailwind-best-practices` (Tailwind v4 `@import "tailwindcss";` and `@theme` configuration)
 
 ## Execution Protocol (Mandatory Incremental Chunks)
-Locate `prototype_hifi.html` in the workspace (root or `/legacy-html`). Never attempt to convert `prototype_hifi.html` in a single pass. Execute strictly in the following 6 stages, verifying each stage before proceeding to the next.
+Locate `prototype_hifi.html` in the workspace (root or `/temp`). Never attempt to convert `prototype_hifi.html` in a single pass. Execute strictly in the following 6 stages, verifying each stage before proceeding to the next.
 
 ### Stage 1: Scaffold & Tailwind v4 Setup
 1. Verify/initialize Vite + React + TypeScript project using `pnpm`.

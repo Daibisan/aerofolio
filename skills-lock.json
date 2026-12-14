@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "react-vite-best-practices": {
+      "commit": "6c9bfb8899adc4c00dd9fc37fcd7952079a944ee",
+      "computedHash": "c452fd7498ded38341d415abc984982d554a6202650f53107361e6ab8451f233",
+      "skillPath": "skills/react-vite-best-practices/SKILL.md",
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github"
+    },
+    "tailwind-best-practices": {
+      "commit": "6c9bfb8899adc4c00dd9fc37fcd7952079a944ee",
+      "computedHash": "794b0cd3c29720df6f6d9e1f0c8609e170c0daa95bdbf1effee393366e36d19d",
+      "skillPath": "skills/tailwind-best-practices/SKILL.md",
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github"
+    },
+    "typescript-react-patterns": {
+      "commit": "6c9bfb8899adc4c00dd9fc37fcd7952079a944ee",
+      "computedHash": "c6da6cddbfc7fd767166716efe7540a04bcb453ebfec704d85ed34eb93215090",
+      "skillPath": "skills/typescript-react-patterns/SKILL.md",
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

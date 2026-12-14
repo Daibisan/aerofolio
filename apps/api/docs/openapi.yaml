@@ -1,0 +1,2960 @@
+openapi: 3.0.3
+info:
+  title: Student Portfolio & Verification API
+  version: 1.0.0
+  description: REST API untuk sistem manajemen portofolio mahasiswa dengan alur verifikasi prestasi dan penyimpanan file lokal.
+
+servers:
+  - url: http://localhost:3000
+    description: Local Development Server
+
+tags:
+  - name: Static Assets
+    description: Akses file statis (foto profil & dokumen bukti) dari local storage
+  - name: Public Portfolio
+    description: Eksplorasi portofolio mahasiswa yang berstatus public (tanpa login)
+  - name: Auth
+    description: Registrasi mahasiswa dan autentikasi pengguna (Student & Admin)
+  - name: Student Dashboard
+    description: Ringkasan statistik dan aktivitas terbaru mahasiswa
+  - name: Student Profile
+    description: Manajemen biodata, foto profil, dan visibilitas portofolio mahasiswa
+  - name: Student Achievements
+    description: CRUD dan workflow pengajuan verifikasi prestasi mahasiswa
+  - name: Student Organizations
+    description: CRUD riwayat organisasi mahasiswa
+  - name: Student Trainings
+    description: CRUD riwayat pelatihan dan sertifikasi mahasiswa
+  - name: Student Community Services
+    description: CRUD riwayat pengabdian masyarakat mahasiswa
+  - name: Admin Dashboard & Verification
+    description: Statistik analitik admin, verifikasi prestasi, dan moderasi portofolio
+
+paths:
+  # ============================================================================
+  # KELOMPOK 1: PUBLIC, STATIC ASSETS & AUTH (5 ENDPOINT)
+  # ============================================================================
+  /uploads/{folder}/{filename}:
+    get:
+      tags: [Static Assets]
+      summary: Ambil file statis dari penyimpanan lokal backend
+      description: Melayani file gambar atau PDF untuk dirender pada tag <img> atau <iframe> di frontend.
+      parameters:
+        - name: folder
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [avatars, achievements, organizations, trainings, community-services]
+          example: achievements
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+          example: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d.pdf
+      responses:
+        '200':
+          description: File berhasil ditemukan dan dikirim sebagai binary
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: File tidak ditemukan
+                  value:
+                    success: false
+                    error: "File not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/portfolios:
+    get:
+      tags: [Public Portfolio]
+      summary: Daftar portofolio mahasiswa berstatus public
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Pencarian berdasarkan nama lengkap atau NIM mahasiswa
+          schema:
+            type: string
+          example: Budi
+        - name: major
+          in: query
+          required: false
+          description: Filter berdasarkan program studi
+          schema:
+            type: string
+          example: Teknik Informatika
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Daftar portofolio publik berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicPortfolioCard'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          description: Bad Request - Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Query parameter tidak valid
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "limit"
+                        message: "Too small: expected number to be >=1"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/portfolios/{nim}:
+    get:
+      tags: [Public Portfolio]
+      summary: Detail portofolio publik seorang mahasiswa
+      description: Mengembalikan biodata, contact_email (fallback personal_email ?? users.email), aktivitas, dan khusus prestasi dengan status 'verified'.
+      parameters:
+        - name: nim
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "1123091000001"
+      responses:
+        '200':
+          description: Detail portofolio publik berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/PublicPortfolioDetail'
+        '404':
+          description: Portfolio not found or private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Portofolio tidak ditemukan atau privat
+                  value:
+                    success: false
+                    error: "Portfolio not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Registrasi akun mahasiswa baru
+      description: Membuat record baru di tabel users (role student) dan student_profiles (default visibility private).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Student registration success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi Zod gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "email"
+                        message: "Must use a valid campus email address"
+        '409':
+          description: Email or NIM already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                conflict:
+                  summary: Email atau NIM sudah terdaftar
+                  value:
+                    success: false
+                    error: "Email or NIM already in use"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login pengguna (Student & Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi input gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "email"
+                        message: "Email is not valid"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidCredentials:
+                  summary: Kredensial salah
+                  value:
+                    success: false
+                    error: "Invalid login credentials"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ============================================================================
+  # KELOMPOK 2: STUDENT DASHBOARD & PROFILE (4 ENDPOINT)
+  # ============================================================================
+  /api/students/me/dashboard:
+    get:
+      tags: [Student Dashboard]
+      summary: Ambil data agregasi dashboard mahasiswa
+      description: Mengembalikan ringkasan profil, total prestasi per status, total aktivitas non-verifikasi, dan 5 pengajuan prestasi terbaru.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data dashboard mahasiswa berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/StudentDashboardData'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Student access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me:
+    get:
+      tags: [Student Profile]
+      summary: Ambil data lengkap profil mahasiswa yang sedang login
+      description: Mengembalikan email login kampus (dari tabel users) serta biodata dan personal_email (dari student_profiles).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data profil mahasiswa berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/StudentProfileDetail'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Student access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    patch:
+      tags: [Student Profile]
+      summary: Perbarui biodata dan visibilitas portofolio mahasiswa
+      description: Melakukan partial update profil. Perubahan portfolio_visibility ke 'public' akan divalidasi kelengkapan profilnya.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStudentProfileRequest'
+      responses:
+        '200':
+          description: Profil mahasiswa berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Profile updated!"
+                  data:
+                    $ref: '#/components/schemas/StudentProfileDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Syarat profil publik belum lengkap
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "portfolio_visibility"
+                        message: "Complete your bio and avatar before setting portfolio to public"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Student access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/avatar:
+    patch:
+      tags: [Student Profile]
+      summary: Unggah atau ganti foto profil mahasiswa
+      description: Menyimpan gambar ke folder lokal /uploads/avatars/{uuid}.{ext}, menghapus avatar lama (jika ada), dan memperbarui avatar_url.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: File gambar profil (JPG/PNG, maksimal 2MB)
+      responses:
+        '200':
+          description: Foto profil berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Avatar updated!"
+                  data:
+                    type: object
+                    properties:
+                      avatar_url:
+                        type: string
+                        example: "/uploads/avatars/3f2504e0-4f89-11d3.jpg"
+        '400':
+          description: Bad Request (Invalid File Type or Size)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidFile:
+                  summary: Format atau ukuran file tidak sesuai
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "avatar"
+                        message: "Only JPG/PNG files under 2MB are allowed"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Student access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ============================================================================
+  # KELOMPOK 3: STUDENT PORTFOLIO ITEMS - CRUD (16 ENDPOINT)
+  # ============================================================================
+  /api/students/me/achievements:
+    get:
+      tags: [Student Achievements]
+      summary: Daftar seluruh prestasi milik mahasiswa yang login
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [academic, non_academic]
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: 2026
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, verified, rejected]
+      responses:
+        '200':
+          description: Daftar prestasi berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AchievementItem'
+        '400':
+          description: Bad Request - Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Query parameter tidak valid
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "status"
+                        message: "Invalid enum value. Expected 'pending' | 'verified' | 'rejected'"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Student access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Student Achievements]
+      summary: Ajukan prestasi baru beserta unggah bukti sertifikat
+      description: Menyimpan bukti ke /uploads/achievements/{uuid}.{ext} dan membuat record dengan status default 'pending'.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, category, level, organizer, year, evidence]
+              properties:
+                title:
+                  type: string
+                  example: "Juara 1 Hackathon Nasional"
+                category:
+                  type: string
+                  enum: [academic, non_academic]
+                  example: "academic"
+                level:
+                  type: string
+                  example: "Nasional"
+                organizer:
+                  type: string
+                  example: "Kemendikbudristek"
+                year:
+                  type: integer
+                  example: 2026
+                description:
+                  type: string
+                  example: "Meraih juara 1 kategori pengembangan sistem cerdas."
+                evidence:
+                  type: string
+                  format: binary
+                  description: File sertifikat bukti prestasi (PDF/JPG/PNG, maksimal 5MB)
+      responses:
+        '201':
+          description: Prestasi berhasil diajukan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Achievement submitted!"
+                  data:
+                    $ref: '#/components/schemas/AchievementItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi field atau file gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "evidence"
+                        message: "Certificate file is required (PDF/JPG/PNG, max 5MB)"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Student access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/achievements/{id}:
+    patch:
+      tags: [Student Achievements]
+      summary: Edit atau ajukan ulang (resubmit) prestasi
+      description: Melakukan partial update data prestasi. Jika ada file evidence baru, file lama dihapus. Status di-reset ke 'pending' dan rejection_reason menjadi null.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                category:
+                  type: string
+                  enum: [academic, non_academic]
+                level:
+                  type: string
+                organizer:
+                  type: string
+                year:
+                  type: integer
+                description:
+                  type: string
+                evidence:
+                  type: string
+                  format: binary
+                  description: Opsional - file sertifikat pengganti (PDF/JPG/PNG, maksimal 5MB)
+      responses:
+        '200':
+          description: Prestasi berhasil diperbarui dan diajukan ulang
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Achievement updated and resubmitted!"
+                  data:
+                    $ref: '#/components/schemas/AchievementItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi input gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "year"
+                        message: "Year must be a valid 4-digit integer"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Not the owner of this achievement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data prestasi
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Achievement not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data prestasi tidak ditemukan
+                  value:
+                    success: false
+                    error: "Achievement not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Student Achievements]
+      summary: Hapus data prestasi beserta file buktinya
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prestasi berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Achievement deleted!"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data prestasi
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Achievement not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data prestasi tidak ditemukan
+                  value:
+                    success: false
+                    error: "Achievement not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/organizations:
+    get:
+      tags: [Student Organizations]
+      summary: Daftar riwayat organisasi milik mahasiswa yang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar organisasi berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrganizationItem'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Student Organizations]
+      summary: Tambah riwayat organisasi baru
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [organization_name, role, period]
+              properties:
+                organization_name:
+                  type: string
+                  example: "Himpunan Mahasiswa Teknik Informatika"
+                role:
+                  type: string
+                  example: "Ketua Divisi Pengembangan Teknologi"
+                period:
+                  type: string
+                  example: "2025 - 2026"
+                description:
+                  type: string
+                  example: "Mengkoordinasikan program kerja pengembangan perangkat lunak dan bootcamp."
+                evidence:
+                  type: string
+                  format: binary
+                  description: Opsional - SK kepengurusan / sertifikat (PDF/JPG/PNG, maksimal 5MB)
+      responses:
+        '201':
+          description: Data organisasi berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Organization added!"
+                  data:
+                    $ref: '#/components/schemas/OrganizationItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi field gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "organization_name"
+                        message: "Organization name is required"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/organizations/{id}:
+    patch:
+      tags: [Student Organizations]
+      summary: Perbarui data riwayat organisasi
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                organization_name:
+                  type: string
+                role:
+                  type: string
+                period:
+                  type: string
+                description:
+                  type: string
+                evidence:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Data organisasi berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Organization updated!"
+                  data:
+                    $ref: '#/components/schemas/OrganizationItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi input gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "period"
+                        message: "Period cannot be empty"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data organisasi
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Organization not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data organisasi tidak ditemukan
+                  value:
+                    success: false
+                    error: "Organization not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Student Organizations]
+      summary: Hapus data riwayat organisasi
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Data organisasi berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Organization deleted!"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data organisasi
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Organization not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data organisasi tidak ditemukan
+                  value:
+                    success: false
+                    error: "Organization not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/trainings:
+    get:
+      tags: [Student Trainings]
+      summary: Daftar riwayat pelatihan milik mahasiswa yang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar pelatihan berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TrainingItem'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Student Trainings]
+      summary: Tambah riwayat pelatihan baru
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, organizer, year]
+              properties:
+                title:
+                  type: string
+                  example: "Cloud Architecting Bootcamp"
+                organizer:
+                  type: string
+                  example: "Dicoding Indonesia"
+                year:
+                  type: integer
+                  example: 2026
+                description:
+                  type: string
+                  example: "Pelatihan intensif arsitektur cloud dan deployment kontainer."
+                evidence:
+                  type: string
+                  format: binary
+                  description: Opsional - sertifikat pelatihan (PDF/JPG/PNG, maksimal 5MB)
+      responses:
+        '201':
+          description: Data pelatihan berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Training added!"
+                  data:
+                    $ref: '#/components/schemas/TrainingItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi field gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "title"
+                        message: "Training title is required"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/trainings/{id}:
+    patch:
+      tags: [Student Trainings]
+      summary: Perbarui data riwayat pelatihan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                organizer:
+                  type: string
+                year:
+                  type: integer
+                description:
+                  type: string
+                evidence:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Data pelatihan berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Training updated!"
+                  data:
+                    $ref: '#/components/schemas/TrainingItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi input gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "year"
+                        message: "Year must be a valid 4-digit integer"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data pelatihan
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Training not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data pelatihan tidak ditemukan
+                  value:
+                    success: false
+                    error: "Training not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Student Trainings]
+      summary: Hapus data riwayat pelatihan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Data pelatihan berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Training deleted!"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data pelatihan
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Training not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data pelatihan tidak ditemukan
+                  value:
+                    success: false
+                    error: "Training not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/community-services:
+    get:
+      tags: [Student Community Services]
+      summary: Daftar riwayat pengabdian masyarakat milik mahasiswa yang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar pengabdian masyarakat berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CommunityServiceItem'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Student Community Services]
+      summary: Tambah riwayat pengabdian masyarakat baru
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, location, year, role]
+              properties:
+                title:
+                  type: string
+                  example: "Pelatihan Literasi Digital UMKM Desa"
+                location:
+                  type: string
+                  example: "Depok, Jawa Barat"
+                year:
+                  type: integer
+                  example: 2026
+                role:
+                  type: string
+                  example: "Pemateri Utama"
+                description:
+                  type: string
+                  example: "Pendampingan pencatatan keuangan digital untuk 30 pelaku UMKM."
+                evidence:
+                  type: string
+                  format: binary
+                  description: Opsional - surat tugas / sertifikat pengabdian (PDF/JPG/PNG, maksimal 5MB)
+      responses:
+        '201':
+          description: Data pengabdian masyarakat berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Community service added!"
+                  data:
+                    $ref: '#/components/schemas/CommunityServiceItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi field gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "location"
+                        message: "Location is required"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan student
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/students/me/community-services/{id}:
+    patch:
+      tags: [Student Community Services]
+      summary: Perbarui data riwayat pengabdian masyarakat
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                location:
+                  type: string
+                year:
+                  type: integer
+                role:
+                  type: string
+                description:
+                  type: string
+                evidence:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Data pengabdian masyarakat berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Community service updated!"
+                  data:
+                    $ref: '#/components/schemas/CommunityServiceItem'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Validasi input gagal
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "year"
+                        message: "Year must be a valid 4-digit integer"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data pengabdian
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Community service not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data pengabdian tidak ditemukan
+                  value:
+                    success: false
+                    error: "Community service not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Student Community Services]
+      summary: Hapus data riwayat pengabdian masyarakat
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Data pengabdian masyarakat berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Community service deleted!"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Bukan pemilik data pengabdian
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Community service not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data pengabdian tidak ditemukan
+                  value:
+                    success: false
+                    error: "Community service not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ============================================================================
+  # KELOMPOK 4: ADMIN DASHBOARD, VERIFICATION & MODERATION (5 ENDPOINT)
+  # ============================================================================
+  /api/admin/dashboard:
+    get:
+      tags: [Admin Dashboard & Verification]
+      summary: Ambil data analitik dashboard admin
+      description: Mengembalikan total mahasiswa, total prestasi (per status & kategori), tren tahunan, dan program studi dengan kontribusi tertinggi.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Statistik dashboard admin berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/AdminDashboardData'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan admin
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/achievements:
+    get:
+      tags: [Admin Dashboard & Verification]
+      summary: Daftar antrean prestasi untuk diverifikasi admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, verified, rejected]
+            default: pending
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [academic, non_academic]
+        - name: major
+          in: query
+          required: false
+          schema:
+            type: string
+          example: "Teknik Informatika"
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Daftar pengajuan prestasi berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminAchievementItem'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          description: Bad Request - Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Query parameter tidak valid
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "status"
+                        message: "Invalid enum value. Expected 'pending' | 'verified' | 'rejected'"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan admin
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/achievements/{id}/verify:
+    patch:
+      tags: [Admin Dashboard & Verification]
+      summary: Setujui pengajuan prestasi mahasiswa (pending -> verified)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Prestasi berhasil diverifikasi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Achievement verified!"
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        example: "verified"
+                      rejection_reason:
+                        type: string
+                        nullable: true
+                        example: null
+                      updated_at:
+                        type: string
+                        format: date-time
+                        example: "2026-09-12T12:00:00.000Z"
+        '400':
+          description: Bad Request - Status guard violation (prestasi bukan berstatus pending)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                invalidState:
+                  summary: Status prestasi bukan pending
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "status"
+                        message: "Only pending achievements can be verified"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan admin
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Achievement not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data prestasi tidak ditemukan
+                  value:
+                    success: false
+                    error: "Achievement not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/admin/achievements/{id}/reject:
+    patch:
+      tags: [Admin Dashboard & Verification]
+      summary: Tolak pengajuan prestasi mahasiswa (pending/verified -> rejected)
+      description: Mengubah status prestasi menjadi 'rejected' (atau mencabut verifikasi prestasi yang sudah 'verified') dengan wajib menyertakan rejection_reason.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectAchievementRequest'
+      responses:
+        '200':
+          description: Pengajuan prestasi ditolak dengan alasan penolakan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Achievement rejected!"
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        example: "rejected"
+                      rejection_reason:
+                        type: string
+                        example: "Dokumen sertifikat buram dan nama penyelenggara tidak terbaca."
+                      updated_at:
+                        type: string
+                        format: date-time
+                        example: "2026-09-12T12:00:00.000Z"
+        '400':
+          description: Bad Request - Alasan penolakan kosong atau status sudah rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                validationError:
+                  summary: Alasan penolakan kosong
+                  value:
+                    success: false
+                    message: "Validation Error"
+                    errors:
+                      - field: "rejection_reason"
+                        message: "Rejection reason is required"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan admin
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Achievement not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Data prestasi tidak ditemukan
+                  value:
+                    success: false
+                    error: "Achievement not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: "Internal server error"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Validation error"
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDetail'
+
+    FieldErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+          example: "email"
+        message:
+          type: string
+          example: "Email is not valid"
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total_items:
+          type: integer
+          example: 42
+        total_pages:
+          type: integer
+          example: 5
+
+    RegisterRequest:
+      type: object
+      required: [email, password, full_name, nim, major]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Wajib menggunakan email kampus
+          example: budi.23@mhs.kampus.ac.id
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: Rahasia123!
+        full_name:
+          type: string
+          example: Budi Santoso
+        nim:
+          type: string
+          example: '1123091000001'
+        major:
+          type: string
+          example: Teknik Informatika
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: budi.23@mhs.kampus.ac.id
+        password:
+          type: string
+          format: password
+          example: Rahasia123!
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            user:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+                  format: email
+                role:
+                  type: string
+                  enum: [student, admin]
+                  example: "student"
+
+    PublicPortfolioCard:
+      type: object
+      properties:
+        full_name:
+          type: string
+          example: Budi Santoso
+        nim:
+          type: string
+          example: '1123091000001'
+        major:
+          type: string
+          example: Teknik Informatika
+        avatar_url:
+          type: string
+          nullable: true
+          example: /uploads/avatars/3f2504e0-4f89-11d3.jpg
+        bio:
+          type: string
+          nullable: true
+          example: Backend & Cloud Enthusiast
+        verified_achievements_count:
+          type: integer
+          example: 4
+
+    PublicPortfolioDetail:
+      type: object
+      properties:
+        full_name:
+          type: string
+          example: Budi Santoso
+        nim:
+          type: string
+          example: '1123091000001'
+        major:
+          type: string
+          example: Teknik Informatika
+        avatar_url:
+          type: string
+          nullable: true
+          example: /uploads/avatars/3f2504e0-4f89-11d3.jpg
+        contact_email:
+          type: string
+          format: email
+          description: Hasil fallback personal_email ?? users.email
+          example: budi.santoso@gmail.com
+        bio:
+          type: string
+          nullable: true
+          example: Mahasiswa Teknik Informatika yang fokus pada pengembangan sistem terdistribusi.
+        achievements:
+          type: array
+          description: Hanya memuat prestasi dengan status 'verified'
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+                example: Juara 1 Hackathon Nasional
+              category:
+                type: string
+                enum: [academic, non_academic]
+              level:
+                type: string
+                example: Nasional
+              organizer:
+                type: string
+                example: Kemendikbudristek
+              year:
+                type: integer
+                example: 2026
+              evidence_url:
+                type: string
+                example: /uploads/achievements/9b1deb4d-3b7d.pdf
+        organizations:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              organization_name:
+                type: string
+                example: Himpunan Mahasiswa Teknik Informatika
+              role:
+                type: string
+                example: Ketua Divisi Pengembangan Teknologi
+              period:
+                type: string
+                example: 2025 - 2026
+              description:
+                type: string
+                nullable: true
+              evidence_url:
+                type: string
+                nullable: true
+        trainings:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+                example: Cloud Architecting Bootcamp
+              organizer:
+                type: string
+                example: Dicoding Indonesia
+              year:
+                type: integer
+                example: 2026
+              evidence_url:
+                type: string
+                nullable: true
+        community_services:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+                example: Pelatihan Literasi Digital UMKM Desa
+              location:
+                type: string
+                example: Depok, Jawa Barat
+              year:
+                type: integer
+                example: 2026
+              role:
+                type: string
+                example: Pemateri Utama
+              evidence_url:
+                type: string
+                nullable: true
+
+    StudentProfileDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          description: Email kampus untuk login (read-only)
+          example: "budi.23@mhs.kampus.ac.id"
+        personal_email:
+          type: string
+          format: email
+          nullable: true
+          description: Email pribadi opsional untuk kontak portofolio publik
+          example: "budi.santoso@gmail.com"
+        full_name:
+          type: string
+          example: "Budi Santoso"
+        nim:
+          type: string
+          example: "1123091000001"
+        major:
+          type: string
+          example: "Teknik Informatika"
+        avatar_url:
+          type: string
+          nullable: true
+          example: "/uploads/avatars/3f2504e0-4f89-11d3.jpg"
+        bio:
+          type: string
+          nullable: true
+          example: "Mahasiswa Teknik Informatika yang fokus pada pengembangan backend dan cloud."
+        portfolio_visibility:
+          type: string
+          enum: [private, public]
+          example: "public"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-09-11T12:00:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-09-11T12:00:00.000Z"
+
+    UpdateStudentProfileRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          example: "Budi Santoso"
+        major:
+          type: string
+          example: "Teknik Informatika"
+        personal_email:
+          type: string
+          format: email
+          nullable: true
+          example: "budi.santoso@gmail.com"
+        bio:
+          type: string
+          nullable: true
+          example: "Backend & Cloud Enthusiast"
+        portfolio_visibility:
+          type: string
+          enum: [private, public]
+          example: "public"
+
+    StudentDashboardData:
+      type: object
+      properties:
+        profile:
+          type: object
+          properties:
+            full_name:
+              type: string
+              example: "Budi Santoso"
+            nim:
+              type: string
+              example: "1123091000001"
+            major:
+              type: string
+              example: "Teknik Informatika"
+            avatar_url:
+              type: string
+              nullable: true
+              example: "/uploads/avatars/3f2504e0-4f89-11d3.jpg"
+            portfolio_visibility:
+              type: string
+              enum: [private, public]
+              example: "public"
+        stats:
+          type: object
+          properties:
+            achievements:
+              type: object
+              properties:
+                total:
+                  type: integer
+                  example: 6
+                verified:
+                  type: integer
+                  example: 4
+                pending:
+                  type: integer
+                  example: 1
+                rejected:
+                  type: integer
+                  example: 1
+            organizations_count:
+              type: integer
+              example: 2
+            trainings_count:
+              type: integer
+              example: 3
+            community_services_count:
+              type: integer
+              example: 1
+        recent_submissions:
+          type: array
+          description: Daftar 5 pengajuan prestasi terbaru beserta status verifikasinya
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+                example: "Juara 1 Hackathon Nasional"
+              category:
+                type: string
+                enum: [academic, non_academic]
+                example: "academic"
+              year:
+                type: integer
+                example: 2026
+              status:
+                type: string
+                enum: [pending, verified, rejected]
+                example: "verified"
+              rejection_reason:
+                type: string
+                nullable: true
+                example: null
+              created_at:
+                type: string
+                format: date-time
+                example: "2026-09-12T12:00:00.000Z"
+
+    AchievementItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: "Juara 1 Hackathon Nasional"
+        category:
+          type: string
+          enum: [academic, non_academic]
+          example: "academic"
+        level:
+          type: string
+          example: "Nasional"
+        organizer:
+          type: string
+          example: "Kemendikbudristek"
+        year:
+          type: integer
+          example: 2026
+        description:
+          type: string
+          nullable: true
+          example: "Meraih juara 1 kategori pengembangan sistem cerdas."
+        evidence_url:
+          type: string
+          example: "/uploads/achievements/9b1deb4d-3b7d.pdf"
+        status:
+          type: string
+          enum: [pending, verified, rejected]
+          example: "pending"
+        rejection_reason:
+          type: string
+          nullable: true
+          example: null
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+
+    OrganizationItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+          example: "Himpunan Mahasiswa Teknik Informatika"
+        role:
+          type: string
+          example: "Ketua Divisi Pengembangan Teknologi"
+        period:
+          type: string
+          example: "2025 - 2026"
+        description:
+          type: string
+          nullable: true
+          example: "Mengkoordinasikan program kerja pengembangan perangkat lunak dan bootcamp."
+        evidence_url:
+          type: string
+          nullable: true
+          example: "/uploads/organizations/4c2deb4d-1a2b.pdf"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+
+    TrainingItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: "Cloud Architecting Bootcamp"
+        organizer:
+          type: string
+          example: "Dicoding Indonesia"
+        year:
+          type: integer
+          example: 2026
+        description:
+          type: string
+          nullable: true
+          example: "Pelatihan intensif arsitektur cloud dan deployment kontainer."
+        evidence_url:
+          type: string
+          nullable: true
+          example: "/uploads/trainings/7d1deb4d-8c9d.pdf"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+
+    CommunityServiceItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: "Pelatihan Literasi Digital UMKM Desa"
+        location:
+          type: string
+          example: "Depok, Jawa Barat"
+        year:
+          type: integer
+          example: 2026
+        role:
+          type: string
+          example: "Pemateri Utama"
+        description:
+          type: string
+          nullable: true
+          example: "Pendampingan pencatatan keuangan digital untuk 30 pelaku UMKM."
+        evidence_url:
+          type: string
+          nullable: true
+          example: "/uploads/community-services/1e4deb4d-5f6a.pdf"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+
+    AdminDashboardData:
+      type: object
+      properties:
+        summary_metrics:
+          type: object
+          properties:
+            total_students:
+              type: integer
+              example: 320
+            total_achievements:
+              type: integer
+              example: 540
+            verified_achievements:
+              type: integer
+              example: 410
+            pending_achievements:
+              type: integer
+              example: 85
+            rejected_achievements:
+              type: integer
+              example: 45
+        category_distribution:
+          type: object
+          properties:
+            academic:
+              type: integer
+              example: 310
+            non_academic:
+              type: integer
+              example: 230
+        annual_trend:
+          type: array
+          items:
+            type: object
+            properties:
+              year:
+                type: integer
+                example: 2026
+              total:
+                type: integer
+                example: 215
+        top_majors:
+          type: array
+          items:
+            type: object
+            properties:
+              major:
+                type: string
+                example: "Teknik Informatika"
+              total_achievements:
+                type: integer
+                example: 145
+
+    AdminAchievementItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: "Juara 1 Hackathon Nasional"
+        category:
+          type: string
+          enum: [academic, non_academic]
+          example: "academic"
+        level:
+          type: string
+          example: "Nasional"
+        organizer:
+          type: string
+          example: "Kemendikbudristek"
+        year:
+          type: integer
+          example: 2026
+        description:
+          type: string
+          nullable: true
+          example: "Meraih juara 1 kategori pengembangan sistem cerdas."
+        evidence_url:
+          type: string
+          example: "/uploads/achievements/9b1deb4d-3b7d.pdf"
+        status:
+          type: string
+          enum: [pending, verified, rejected]
+          example: "pending"
+        rejection_reason:
+          type: string
+          nullable: true
+          example: null
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-09-12T12:00:00.000Z"
+        student:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            full_name:
+              type: string
+              example: "Budi Santoso"
+            nim:
+              type: string
+              example: "1123091000001"
+            major:
+              type: string
+              example: "Teknik Informatika"
+
+    RejectAchievementRequest:
+      type: object
+      required: [rejection_reason]
+      properties:
+        rejection_reason:
+          type: string
+          minLength: 5
+          example: "Dokumen sertifikat buram dan nama penyelenggara tidak terbaca."
+
+    UpdateVisibilityRequest:
+      type: object
+      required: [portfolio_visibility]
+      properties:
+        portfolio_visibility:
+          type: string
+          enum: [private, public]
+          example: "private"
+
+

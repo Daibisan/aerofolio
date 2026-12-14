@@ -45,3 +45,4 @@ uploads/*
 # Redundant Agent Symlinks (Keep .agents/skills/ tracked)
 .claude/
 .cursor/
+temp

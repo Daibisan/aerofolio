@@ -19,6 +19,6 @@
    - After completing every module or stage, verify TypeScript type validity (`tsc --noEmit`) and ensure the build passes (`pnpm --filter <package> build`) with zero errors before moving on.
    - Automatically update the technical feature summary in the respective workspace's `README.md` (`apps/web/README.md` or `apps/api/README.md`) upon completing each feature or milestone.
 4. **Git Branching & Human-Confirmed Commits:**
-   - **Branching Strategy:** Never develop features directly on `main`. Always work on a dedicated branch matching the scope (`chore/monorepo-<task>`, `feat/web-<feature>`, `feat/api-<feature>`, `fix/<scope>-<issue>`), and merge back to `main` only after the build passes.
+   - **Branching Strategy:** Never develop features directly on `main`. Always work on a dedicated branch matching `<type>/<scope>/<task>` (`chore/monorepo/init`, `feat/web/<feature>`, `feat/api/<feature>`, `fix/<scope>/<issue>`), and merge back to `main` only after the build passes.
    - **Ask Before Committing:** Never run `git commit` automatically. After passing `tsc --noEmit`, `build`, and updating `README.md`, show `git status` and propose an atomic **Conventional Commit** message (`chore(monorepo): ...`, `feat(web): ...`, `feat(api): ...`, `fix(web): ...`), then wait for explicit user approval before committing.
    - **Clean History:** Keep commits atomic (one logical stage/feature per commit) and never stage `.env` secrets or broken builds.
