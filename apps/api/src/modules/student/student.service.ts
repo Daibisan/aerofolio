@@ -1,3 +1,4 @@
+import type { UpdateStudentProfileInput } from "@aerofolio/shared";
 import { prisma } from "../../lib/prisma.js";
 import AppError from "../../utils/appError.util.js";
 
@@ -92,6 +93,111 @@ const getDashboard = async (studentProfileId: string) => {
   };
 };
 
+const formatProfileDetail = (profile: {
+  id: string;
+  user_id: string;
+  personal_email: string | null;
+  full_name: string;
+  nim: string;
+  major: string;
+  avatar_url: string | null;
+  bio: string | null;
+  portfolio_visibility: "private" | "public";
+  created_at: Date;
+  updated_at: Date;
+  user: { email: string };
+}) => ({
+  id: profile.id,
+  user_id: profile.user_id,
+  email: profile.user.email,
+  personal_email: profile.personal_email,
+  full_name: profile.full_name,
+  nim: profile.nim,
+  major: profile.major,
+  avatar_url: profile.avatar_url,
+  bio: profile.bio,
+  portfolio_visibility: profile.portfolio_visibility,
+  created_at: profile.created_at,
+  updated_at: profile.updated_at,
+});
+
+const getProfile = async (studentProfileId: string) => {
+  const profile = await prisma.studentProfile.findUnique({
+    where: { id: studentProfileId },
+    include: {
+      user: { select: { email: true } },
+    },
+  });
+
+  if (!profile) {
+    throw new AppError("Student profile not found", 404);
+  }
+
+  return formatProfileDetail(profile);
+};
+
+const updateProfile = async (
+  studentProfileId: string,
+  input: UpdateStudentProfileInput,
+) => {
+  const existing = await prisma.studentProfile.findUnique({
+    where: { id: studentProfileId },
+    select: {
+      bio: true,
+      avatar_url: true,
+      portfolio_visibility: true,
+    },
+  });
+
+  if (!existing) {
+    throw new AppError("Student profile not found", 404);
+  }
+
+  const nextBio = input.bio !== undefined ? input.bio : existing.bio;
+  const hasBio = Boolean(nextBio && nextBio.trim().length > 0);
+  const hasAvatar = Boolean(existing.avatar_url);
+
+  if (input.portfolio_visibility === "public" && (!hasBio || !hasAvatar)) {
+    throw new AppError("Validation Error", 400, [
+      {
+        field: "portfolio_visibility",
+        message: "Complete your bio and avatar before setting portfolio to public",
+      },
+    ]);
+  }
+
+  let nextVisibility = input.portfolio_visibility;
+  if (
+    nextVisibility === undefined &&
+    existing.portfolio_visibility === "public" &&
+    !hasBio
+  ) {
+    nextVisibility = "private";
+  }
+
+  const updated = await prisma.studentProfile.update({
+    where: { id: studentProfileId },
+    data: {
+      ...(input.full_name !== undefined ? { full_name: input.full_name } : {}),
+      ...(input.major !== undefined ? { major: input.major } : {}),
+      ...(input.personal_email !== undefined
+        ? { personal_email: input.personal_email }
+        : {}),
+      ...(input.bio !== undefined ? { bio: input.bio } : {}),
+      ...(nextVisibility !== undefined
+        ? { portfolio_visibility: nextVisibility }
+        : {}),
+    },
+    include: {
+      user: { select: { email: true } },
+    },
+  });
+
+  return formatProfileDetail(updated);
+};
+
 export const studentService = {
   getDashboard,
+  getProfile,
+  updateProfile,
 };
