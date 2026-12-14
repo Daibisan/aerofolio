@@ -499,3 +499,232 @@ body {
     inset 0 1px 2px rgba(255, 255, 255, 0.9);
   background: linear-gradient(180deg, #D8F3FF 0%, #BAE6FD 100%);
 }
+
+/* Tombol Pagination Tactile */
+    .page-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #0B253A;
+      background: linear-gradient(180deg, #FFFFFF 0%, #E3F4FC 100%);
+      border: 1px solid #A6D4EC;
+      box-shadow:
+        0 2px 6px rgba(0, 94, 168, 0.08),
+        inset 0 1px 0 #FFFFFF;
+      cursor: pointer;
+      transition: all 160ms ease-out;
+    }
+
+    .page-btn:hover:not(:disabled):not(.page-btn-active) {
+      background: linear-gradient(180deg, #FFFFFF 0%, #CBEBFA 100%);
+      border-color: #5BB5E5;
+      transform: translateY(-1px);
+    }
+
+    .page-btn-active {
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #2795E8 0%, #005EA8 55%, #004A85 100%);
+      border: 1px solid #00457C;
+      box-shadow:
+        0 4px 12px rgba(0, 94, 168, 0.30),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      text-shadow: 0 1px 2px rgba(0, 32, 64, 0.45);
+    }
+
+    .page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Pill Navigasi Sub-Halaman */
+    .nav-workspace-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #0B253A;
+      background: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 180ms ease-out;
+    }
+
+    .nav-workspace-pill:hover:not(.nav-workspace-pill-active) {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: #B8DFF2;
+      color: #005EA8;
+    }
+
+    .nav-workspace-pill-active {
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #2795E8 0%, #005EA8 55%, #004A85 100%);
+      border: 1px solid #00457C;
+      box-shadow:
+        0 3px 10px rgba(0, 94, 168, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      text-shadow: 0 1px 2px rgba(0, 32, 64, 0.45);
+    }
+
+    /* Status Badges */
+    .badge-pending {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: linear-gradient(180deg, #FEF9C3 0%, #FDE68A 100%);
+      color: #78350F;
+      border: 1px solid #FCD34D;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .badge-rejected {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: linear-gradient(180deg, #FFE4E6 0%, #FECDD3 100%);
+      color: #881337;
+      border: 1px solid #FDA4AF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    /* Glossy Danger Button */
+    .button-danger-gloss {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 42px;
+      padding: 0 20px;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #F43F5E 0%, #BE123C 55%, #9F1239 100%);
+      border: 1px solid #881337;
+      box-shadow:
+        0 4px 12px rgba(190, 18, 60, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 180ms ease-out;
+      text-shadow: 0 1px 2px rgba(76, 5, 25, 0.45);
+    }
+
+    .button-danger-gloss::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 6%;
+      right: 6%;
+      height: 46%;
+      border-radius: 9999px 9999px 45% 45%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.1) 100%);
+      pointer-events: none;
+    }
+
+    .button-danger-gloss:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(190, 18, 60, 0.38);
+    }
+
+    /* Skeuomorphic Toggle Switch */
+    .aero-switch-track {
+      position: relative;
+      width: 52px;
+      height: 28px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #CBD5E1 0%, #E2E8F0 100%);
+      border: 1px solid #94A3B8;
+      box-shadow: inset 0 2px 4px rgba(11, 37, 58, 0.16);
+      cursor: pointer;
+      transition: all 200ms ease-out;
+    }
+
+    .aero-switch-track[data-checked="true"] {
+      background: linear-gradient(180deg, #32B34D 0%, #1B7A2F 100%);
+      border-color: #125620;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(27, 122, 47, 0.28);
+    }
+
+    .aero-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #E6F4FA 100%);
+      box-shadow: 0 2px 5px rgba(11, 37, 58, 0.25);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .aero-switch-track[data-checked="true"] .aero-switch-thumb {
+      transform: translateX(24px);
+    }
+
+    /* Canvas Three.js Container */
+    #three-mascot-wrapper {
+      width: 100%;
+      height: 400px;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #three-mascot-wrapper:active {
+      cursor: grabbing;
+    }
+
+    @media (min-width: 768px) {
+      #three-mascot-wrapper {
+        height: 480px;
+      }
+    }
+
+    @keyframes windowGlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .window-glide {
+      animation: windowGlideIn 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Print Styles agar Cetak / Simpan PDF Bersih */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      header, footer, .sunbeam-overlay, .aurora-ribbon, .bg-bubble, .no-print {
+        display: none !important;
+      }
+      #portfolio-page-shell main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        max-width: 100% !important;
+      }
+      #portfolio-page-card {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        background: #FFFFFF !important;
+      }
+    }

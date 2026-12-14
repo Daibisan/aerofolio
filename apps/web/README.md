@@ -13,6 +13,11 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
   - `src/index.css`: Configured `@import "tailwindcss";` and `@theme` with all 10 `aero*` color tokens (`aeroPrimary` through `aeroBorder`) and `font-aero`.
   - `src/styles/aero-theme.css`: Extracted Daytime Light Frutiger Aero glassmorphism, sunbeam, bubble, button, input, badge, and avatar styles verbatim from `prototype_hifi.html` and imported in `src/main.tsx`.
 
+### Stage 2: Domain Types, Bilingual i18n & Seed Data
+- `src/types/aerofolio.ts`: Strict TypeScript interfaces and union types for portfolios, student profiles, achievements, organizations, trainings, community service, and admin logs.
+- `src/i18n/translations.ts`, `uiTextId.ts`, `uiTextEn.ts`, `dictionary.ts`: Modular ID/EN localization dictionaries and typed `tr()` helper.
+- `src/data/constants.ts` & `src/data/seedData.ts`: FST study program constants, Frutiger Aero gradient tokens, SVG avatar generator, and initial demo datasets.
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`
