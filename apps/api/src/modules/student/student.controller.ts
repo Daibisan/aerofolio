@@ -41,3 +41,25 @@ export const updateProfile = async (req: Request, res: Response) => {
     data,
   });
 };
+
+export const updateAvatar = async (req: Request, res: Response) => {
+  if (!req.file) {
+    throw new AppError("Validation Error", 400, [
+      {
+        field: "avatar",
+        message: "Only JPG/PNG files under 2MB are allowed",
+      },
+    ]);
+  }
+
+  const data = await studentService.updateAvatar(
+    getStudentProfileId(req),
+    req.file.filename,
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Avatar updated!",
+    data,
+  });
+};

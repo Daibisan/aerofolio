@@ -1,6 +1,7 @@
 import type { UpdateStudentProfileInput } from "@aerofolio/shared";
 import { prisma } from "../../lib/prisma.js";
 import AppError from "../../utils/appError.util.js";
+import { deleteLocalFile } from "../../utils/file.util.js";
 
 const getDashboard = async (studentProfileId: string) => {
   const profile = await prisma.studentProfile.findUnique({
@@ -196,8 +197,34 @@ const updateProfile = async (
   return formatProfileDetail(updated);
 };
 
+const updateAvatar = async (studentProfileId: string, filename: string) => {
+  const newAvatarUrl = `/uploads/avatars/${filename}`;
+
+  const existing = await prisma.studentProfile.findUnique({
+    where: { id: studentProfileId },
+    select: { avatar_url: true },
+  });
+
+  if (!existing) {
+    await deleteLocalFile(newAvatarUrl);
+    throw new AppError("Student profile not found", 404);
+  }
+
+  await prisma.studentProfile.update({
+    where: { id: studentProfileId },
+    data: { avatar_url: newAvatarUrl },
+  });
+
+  if (existing.avatar_url) {
+    await deleteLocalFile(existing.avatar_url);
+  }
+
+  return { avatar_url: newAvatarUrl };
+};
+
 export const studentService = {
   getDashboard,
   getProfile,
   updateProfile,
+  updateAvatar,
 };
