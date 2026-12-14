@@ -8,7 +8,7 @@ export type StudentPage =
   | 'trainings'
   | 'community'
   | 'profile';
-export type AdminPage = 'dashboard' | 'verifications' | 'rankings' | 'history';
+export type AdminPage = 'dashboard' | 'verifications';
 
 export type AchievementStatus = 'terverifikasi' | 'menunggu' | 'ditolak';
 export type AchievementCategory = 'Akademik' | 'Non-akademik';

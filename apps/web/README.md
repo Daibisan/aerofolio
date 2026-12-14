@@ -29,6 +29,12 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 - `src/components/landing/`: Modular `PublicShell`, `HeroSection`, `DirectorySection`, `ProdiStickyBar`, `PortfolioCard`, and `PaginationBar`.
 - `src/components/auth/`: `AuthModal`, `LoginForm`, and `RegisterForm` supporting Student and Admin workspace routing.
 
+### Stage 5: Standalone Portfolio, Student Portal, Admin Portal & Root Orchestration
+- `src/components/portfolio/PortfolioShell.tsx`: Standalone public digital CV view with verified achievements, organizations, trainings, community service, QR code, and print/PDF export.
+- `src/components/student/`: Complete Student Portal (`StudentShell`, `StudentDashboardPage`, `StudentAchievementsPage`, `StudentOrganizationsPage`, `StudentTrainingsPage`, `StudentCommunityPage`, `StudentProfilePage`) with full CRUD, photo upload, and public visibility toggle.
+- `src/components/admin/`: Campus Verifier Portal (`AdminShell`, `AdminDashboardPage`, `AdminVerificationsPage`) with analytics overview, document inspection, approve/reject workflows, and CSV export.
+- `src/App.tsx`: Top-level shell router wrapped in `AppProvider` with global modals and toast feedback.
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`
