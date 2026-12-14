@@ -9,7 +9,11 @@ beforeAll(async () => {
 
   await prisma.user.upsert({
     where: { email: env.ADMIN.email },
-    update: {},
+    update: {
+      id: ADMIN_ID,
+      password_hash: passwordHash,
+      role: "admin",
+    },
     create: {
       id: ADMIN_ID,
       email: env.ADMIN.email,

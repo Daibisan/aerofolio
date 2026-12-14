@@ -11,6 +11,7 @@ import { globalErrorHandler } from "./middleware/globalErrorHandler.middleware.j
 import { auth_router } from "./modules/auth/auth.route.js";
 import { health_router } from "./modules/health/health.route.js";
 import { portfolio_router } from "./modules/portfolio/portfolio.route.js";
+import { student_router } from "./modules/student/student.route.js";
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.use("/health", health_router);
 // Feature routes
 app.use("/api/auth", auth_router);
 app.use("/api/portfolios", portfolio_router);
+app.use("/api/students", student_router);
 
 // 404 & Global Error Handler
 app.use(catchAll);
