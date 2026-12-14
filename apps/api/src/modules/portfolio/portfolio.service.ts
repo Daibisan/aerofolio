@@ -1,0 +1,140 @@
+import type { PaginationMeta, PublicPortfolioQuery } from "@aerofolio/shared";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../../lib/prisma.js";
+import AppError from "../../utils/appError.util.js";
+
+const listPublicPortfolios = async (query: PublicPortfolioQuery) => {
+  const { page, limit, search, major } = query;
+  const skip = (page - 1) * limit;
+
+  const where: Prisma.StudentProfileWhereInput = {
+    portfolio_visibility: "public",
+    ...(major ? { major: { contains: major, mode: "insensitive" } } : {}),
+    ...(search
+      ? {
+          OR: [
+            { full_name: { contains: search, mode: "insensitive" } },
+            { nim: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const [profiles, totalItems] = await Promise.all([
+    prisma.studentProfile.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { created_at: "desc" },
+      select: {
+        full_name: true,
+        nim: true,
+        major: true,
+        avatar_url: true,
+        bio: true,
+        _count: {
+          select: {
+            achievements: {
+              where: { status: "verified" },
+            },
+          },
+        },
+      },
+    }),
+    prisma.studentProfile.count({ where }),
+  ]);
+
+  const data = profiles.map((profile) => ({
+    full_name: profile.full_name,
+    nim: profile.nim,
+    major: profile.major,
+    avatar_url: profile.avatar_url,
+    bio: profile.bio,
+    verified_achievements_count: profile._count.achievements,
+  }));
+
+  const meta: PaginationMeta = {
+    page,
+    limit,
+    total_items: totalItems,
+    total_pages: Math.ceil(totalItems / limit),
+  };
+
+  return { data, meta };
+};
+
+const getPublicPortfolioByNim = async (nim: string) => {
+  const profile = await prisma.studentProfile.findFirst({
+    where: {
+      nim,
+      portfolio_visibility: "public",
+    },
+    include: {
+      user: {
+        select: { email: true },
+      },
+      achievements: {
+        where: { status: "verified" },
+        orderBy: { year: "desc" },
+      },
+      organizations: {
+        orderBy: { created_at: "desc" },
+      },
+      trainings: {
+        orderBy: { created_at: "desc" },
+      },
+      community_services: {
+        orderBy: { event_date: "desc" },
+      },
+    },
+  });
+
+  if (!profile) {
+    throw new AppError("Portfolio not found", 404);
+  }
+
+  return {
+    full_name: profile.full_name,
+    nim: profile.nim,
+    major: profile.major,
+    avatar_url: profile.avatar_url,
+    contact_email: profile.personal_email ?? profile.user.email,
+    bio: profile.bio,
+    achievements: profile.achievements.map((a) => ({
+      id: a.id,
+      title: a.name,
+      category: a.category,
+      level: a.level,
+      organizer: a.organizer,
+      year: a.year,
+      evidence_url: a.evidence_url,
+    })),
+    organizations: profile.organizations.map((o) => ({
+      id: o.id,
+      organization_name: o.name,
+      role: o.position,
+      period: o.membership_period,
+      description: o.description,
+      evidence_url: o.evidence_url,
+    })),
+    trainings: profile.trainings.map((t) => ({
+      id: t.id,
+      title: t.name,
+      organizer: t.organizer,
+      year: Number.parseInt(t.membership_period, 10) || t.created_at.getFullYear(),
+      evidence_url: t.evidence_url,
+    })),
+    community_services: profile.community_services.map((cs) => ({
+      id: cs.id,
+      title: cs.name,
+      year: cs.event_date.getFullYear(),
+      description: cs.description,
+      evidence_url: cs.evidence_url,
+    })),
+  };
+};
+
+export const portfolioService = {
+  listPublicPortfolios,
+  getPublicPortfolioByNim,
+};

@@ -1,6 +1,10 @@
 import type { z } from "zod";
 import type { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import type {
+  publicPortfolioNimParamSchema,
+  publicPortfolioQuerySchema,
+} from "../schemas/portfolio.schema.js";
+import type {
   achievementCategorySchema,
   errorResponseSchema,
   fieldErrorDetailSchema,
@@ -33,6 +37,8 @@ export type ValidationErrorResponse = z.infer<typeof validationErrorResponseSche
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type PublicPortfolioQuery = z.infer<typeof publicPortfolioQuerySchema>;
+export type PublicPortfolioNimParam = z.infer<typeof publicPortfolioNimParamSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
