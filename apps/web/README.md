@@ -23,6 +23,12 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 - `src/context/AppContext.tsx`: Centralized state management for active shell routing, role sessions (`student`/`admin`), bilingual toggle (`ID`/`EN`), portfolio preview state, CRUD state, modals, and toast notifications.
 - `src/components/common/`: Reusable Frutiger Aero UI primitives (`AmbientBackground`, `AppHeader`, `AppFooter`, `AvatarOrb`, `StatusBadge`, `QrCodeSvg`, `WorkspaceModal`, `QrCodeModal`, `DocumentPreviewModal`, and `ToastNotification`).
 
+### Stage 4: Public Landing Page, Auth Modal & Three.js 3D Mascot
+- `src/hooks/useSmoothWheelScroll.ts`: Smooth `easeOutCubic` wheel and anchor transition between `#hero-section` and `#explore-portfolios`.
+- `src/components/landing/AeroMascot3D.tsx`: Interactive Three.js WebGL mascot with custom GLSL aqua-gel shaders, `BackSide` outlines, floating bubbles, pointer drag/parallax, and Strict Mode resource disposal.
+- `src/components/landing/`: Modular `PublicShell`, `HeroSection`, `DirectorySection`, `ProdiStickyBar`, `PortfolioCard`, and `PaginationBar`.
+- `src/components/auth/`: `AuthModal`, `LoginForm`, and `RegisterForm` supporting Student and Admin workspace routing.
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`
