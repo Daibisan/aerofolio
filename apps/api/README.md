@@ -1,0 +1,45 @@
+# AeroFolio Backend API (`apps/api`)
+
+REST API for **AeroFolio** — Portofolio & Prestasi Digital Mahasiswa (Fakultas Sains dan Teknologi), built with Express 5, TypeScript (strict), Prisma ORM, PostgreSQL, and Zod validation via `@aerofolio/shared`.
+
+## Implemented Features & Infrastructure
+
+### 1. Shared Contract (`packages/shared` / `@aerofolio/shared`)
+- Pure TypeScript + Zod v4+ schemas for consistent validation and typing across `apps/api` and `apps/web`.
+- Common domain enums (`userRoleSchema`, `portfolioVisibilitySchema`, `achievementCategorySchema`, `verificationStatusSchema`, `uploadFolderSchema`).
+- Common request/response schemas (`uuidParamSchema`, `paginationQuerySchema`, `searchPaginationQuerySchema`, `paginationMetaSchema`, `errorResponseSchema`, `validationErrorResponseSchema`, `fieldErrorDetailSchema`) and `ApiResponse<T>` / `PaginatedApiResponse<T>` interfaces.
+
+### 2. Database & Prisma (`prisma/schema.prisma`, `docker-compose.yml`)
+- Dockerized PostgreSQL 16 (`aerofolio-postgres` on port `5433`).
+- Full Prisma schema mapped from `docs/erd.dbml`: `users`, `student_profiles`, `student_achievements`, `student_organizations`, `student_trainings`, and `student_community_services`.
+- Admin account seeder (`prisma/seed.ts`) via `pnpm --filter api db:seed`.
+
+### 3. Express App, Middlewares & Utilities (`src/`)
+- **Environment Config (`src/config/env.ts`)**: Zod-validated environment configuration supporting `development`, `test`, and `production`.
+- **Security & Core (`src/app.ts`)**: `helmet` (cross-origin resource policy enabled for `/uploads`), `cors`, `express.json()`, `morgan` (dev), and Swagger UI (`/api-docs` serving `docs/openapi.yml` in non-production).
+- **Local File Storage (`src/middleware/upload.middleware.ts`, `src/utils/file.util.ts`)**: `multer` disk storage writing UUID filenames to `uploads/{folder}/`, public `/uploads` static serving before auth middlewares, and `deleteLocalFile()` cleanup helper.
+- **Auth & Validation Middlewares**: `requireAuth`, `authorize(...roles)`, `validate({ body, params, query })`, `catchAll`, and `globalErrorHandler` (mapping `ZodError`, `AppError`, `MulterError`, and Prisma `P2002`/`P2025`).
+- **Health Check (`GET /health`)**: Reports server uptime, timestamp, and PostgreSQL connection status & latency.
+
+### 4. Automated Testing (`tests/`)
+- Vitest + Supertest integration test suite (`vitest.config.ts`, `tests/setup.ts`, `tests/test.util.ts`, `tests/test.config.ts`).
+- Initialized `tests/health.test.ts` covering `GET /health`, `GET /api-docs/`, and `404` catch-all handling.
+
+## Quick Commands
+
+```bash
+# Start PostgreSQL
+docker compose -f apps/api/docker-compose.yml up -d
+
+# Push schema & seed admin
+pnpm --filter api db:push
+pnpm --filter api db:seed
+
+# Run development server
+pnpm --filter api dev
+
+# Typecheck, build & test
+pnpm --filter api typecheck
+pnpm --filter api build
+pnpm --filter api test
+```
