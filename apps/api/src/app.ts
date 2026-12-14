@@ -14,6 +14,7 @@ import { health_router } from "./modules/health/health.route.js";
 import { organization_router } from "./modules/organization/organization.route.js";
 import { portfolio_router } from "./modules/portfolio/portfolio.route.js";
 import { student_router } from "./modules/student/student.route.js";
+import { training_router } from "./modules/training/training.route.js";
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.use("/api/auth", auth_router);
 app.use("/api/portfolios", portfolio_router);
 app.use("/api/students/me/achievements", achievement_router);
 app.use("/api/students/me/organizations", organization_router);
+app.use("/api/students/me/trainings", training_router);
 app.use("/api/students", student_router);
 
 // 404 & Global Error Handler

@@ -15,6 +15,10 @@ import type {
 } from "../schemas/portfolio.schema.js";
 import type { updateStudentProfileSchema } from "../schemas/student.schema.js";
 import type {
+  createTrainingSchema,
+  updateTrainingSchema,
+} from "../schemas/training.schema.js";
+import type {
   achievementCategorySchema,
   errorResponseSchema,
   fieldErrorDetailSchema,
@@ -55,6 +59,8 @@ export type CreateAchievementInput = z.infer<typeof createAchievementSchema>;
 export type UpdateAchievementInput = z.infer<typeof updateAchievementSchema>;
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
+export type CreateTrainingInput = z.infer<typeof createTrainingSchema>;
+export type UpdateTrainingInput = z.infer<typeof updateTrainingSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
