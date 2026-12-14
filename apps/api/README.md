@@ -21,7 +21,12 @@ REST API for **AeroFolio** — Portofolio & Prestasi Digital Mahasiswa (Fakultas
 - **Auth & Validation Middlewares**: `requireAuth`, `authorize(...roles)`, `validate({ body, params, query })`, `catchAll`, and `globalErrorHandler` (mapping `ZodError`, `AppError`, `MulterError`, and Prisma `P2002`/`P2025`).
 - **Health Check (`GET /health`)**: Reports server uptime, timestamp, and PostgreSQL connection status & latency.
 
-### 4. Automated Testing (`tests/`)
+### 4. Implemented API Endpoints
+- **Static Assets (`GET /uploads/:folder/:filename`)**: Serves public uploaded files from local storage before auth middlewares, returning `404` JSON when not found.
+- **Auth (`POST /api/auth/register`, `POST /api/auth/login`)**: Atomic student registration (`users` + `student_profiles` in `prisma.$transaction`) with `409` duplicate email/NIM handling, and JWT login for students and admins.
+- **Public Portfolio (`GET /api/portfolios`, `GET /api/portfolios/:nim`)**: Paginated public portfolio explorer (`search`, `major`) and detail view with `contact_email` fallback (`personal_email ?? users.email`) and `verified`-only achievements.
+
+### 5. Automated Testing (`tests/`)
 - Vitest + Supertest integration test suite (`vitest.config.ts`, `tests/setup.ts`, `tests/test.util.ts`, `tests/test.config.ts`).
 - Initialized `tests/health.test.ts` covering `GET /health`, `GET /api-docs/`, and `404` catch-all handling.
 

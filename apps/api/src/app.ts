@@ -8,7 +8,9 @@ import YAML from "yamljs";
 import { env } from "./config/env.js";
 import { catchAll } from "./middleware/catchAll.middleware.js";
 import { globalErrorHandler } from "./middleware/globalErrorHandler.middleware.js";
+import { auth_router } from "./modules/auth/auth.route.js";
 import { health_router } from "./modules/health/health.route.js";
+import { portfolio_router } from "./modules/portfolio/portfolio.route.js";
 
 const app = express();
 
@@ -27,6 +29,12 @@ app.use(express.json());
 
 // Expose local uploaded assets before auth middlewares
 app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+app.use("/uploads", (_req, res) => {
+  res.status(404).json({
+    success: false,
+    error: "File not found",
+  });
+});
 
 if (env.NODE_ENV !== "production") {
   if (env.NODE_ENV === "development") {
@@ -39,6 +47,10 @@ if (env.NODE_ENV !== "production") {
 
 // Health check
 app.use("/health", health_router);
+
+// Feature routes
+app.use("/api/auth", auth_router);
+app.use("/api/portfolios", portfolio_router);
 
 // 404 & Global Error Handler
 app.use(catchAll);
