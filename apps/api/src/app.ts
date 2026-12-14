@@ -27,6 +27,12 @@ app.use(express.json());
 
 // Expose local uploaded assets before auth middlewares
 app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+app.use("/uploads", (_req, res) => {
+  res.status(404).json({
+    success: false,
+    error: "File not found",
+  });
+});
 
 if (env.NODE_ENV !== "production") {
   if (env.NODE_ENV === "development") {
