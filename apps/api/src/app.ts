@@ -16,6 +16,7 @@ import { organization_router } from "./modules/organization/organization.route.j
 import { portfolio_router } from "./modules/portfolio/portfolio.route.js";
 import { student_router } from "./modules/student/student.route.js";
 import { training_router } from "./modules/training/training.route.js";
+import { admin_router } from "./modules/admin/admin.route.js";
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.use("/api/students/me/achievements", achievement_router);
 app.use("/api/students/me/organizations", organization_router);
 app.use("/api/students/me/trainings", training_router);
 app.use("/api/students/me/community-services", community_service_router);
+app.use("/api/admin", admin_router);
 app.use("/api/students", student_router);
 
 // 404 & Global Error Handler

@@ -23,6 +23,10 @@ import type {
   updateTrainingSchema,
 } from "../schemas/training.schema.js";
 import type {
+  adminAchievementsQuerySchema,
+  rejectAchievementSchema,
+} from "../schemas/admin.schema.js";
+import type {
   achievementCategorySchema,
   errorResponseSchema,
   fieldErrorDetailSchema,
@@ -67,6 +71,8 @@ export type CreateTrainingInput = z.infer<typeof createTrainingSchema>;
 export type UpdateTrainingInput = z.infer<typeof updateTrainingSchema>;
 export type CreateCommunityServiceInput = z.infer<typeof createCommunityServiceSchema>;
 export type UpdateCommunityServiceInput = z.infer<typeof updateCommunityServiceSchema>;
+export type AdminAchievementsQuery = z.infer<typeof adminAchievementsQuerySchema>;
+export type RejectAchievementInput = z.infer<typeof rejectAchievementSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;

@@ -6,4 +6,5 @@ export * from "./schemas/organization.schema.js";
 export * from "./schemas/portfolio.schema.js";
 export * from "./schemas/student.schema.js";
 export * from "./schemas/training.schema.js";
+export * from "./schemas/admin.schema.js";
 export * from "./types/index.js";
