@@ -1,0 +1,47 @@
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import morgan from "morgan";
+import path from "path";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yamljs";
+import { env } from "./config/env.js";
+import { catchAll } from "./middleware/catchAll.middleware.js";
+import { globalErrorHandler } from "./middleware/globalErrorHandler.middleware.js";
+import { health_router } from "./modules/health/health.route.js";
+
+const app = express();
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
+app.use(
+  cors({
+    origin: env.CORS_ORIGIN,
+    credentials: true,
+  }),
+);
+app.use(express.json());
+
+// Expose local uploaded assets before auth middlewares
+app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+
+if (env.NODE_ENV !== "production") {
+  if (env.NODE_ENV === "development") {
+    app.use(morgan("dev"));
+  }
+
+  const swaggerDocument = YAML.load(path.resolve(process.cwd(), "docs/openapi.yml"));
+  app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+}
+
+// Health check
+app.use("/health", health_router);
+
+// 404 & Global Error Handler
+app.use(catchAll);
+app.use(globalErrorHandler);
+
+export default app;

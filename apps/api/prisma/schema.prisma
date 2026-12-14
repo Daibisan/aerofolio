@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  student
+  admin
+
+  @@map("user_role_enum")
+}
+
+enum PortfolioVisibility {
+  public
+  private
+
+  @@map("portfolio_visibility_enum")
+}
+
+enum AchievementCategory {
+  academic
+  non_academic
+
+  @@map("achievement_category_enum")
+}
+
+enum VerificationStatus {
+  pending
+  verified
+  rejected
+
+  @@map("verification_status_enum")
+}
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  email         String   @unique
+  password_hash String
+  role          UserRole @default(student)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  student_profile StudentProfile?
+
+  @@map("users")
+}
+
+model StudentProfile {
+  id                   String              @id @default(uuid()) @db.Uuid
+  user_id              String              @unique @db.Uuid
+  full_name            String
+  nim                  String              @unique
+  avatar_url           String?
+  major                String
+  personal_email       String?
+  bio                  String?             @db.Text
+  portfolio_visibility PortfolioVisibility @default(private)
+  created_at           DateTime            @default(now())
+  updated_at           DateTime            @updatedAt
+
+  user               User                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  achievements       StudentAchievement[]
+  organizations      StudentOrganization[]
+  trainings          StudentTraining[]
+  community_services StudentCommunityService[]
+
+  @@map("student_profiles")
+}
+
+model StudentAchievement {
+  id                 String              @id @default(uuid()) @db.Uuid
+  student_profile_id String              @db.Uuid
+  name               String
+  category           AchievementCategory
+  level              String?
+  organizer          String
+  year               Int
+  rank_obtained      String
+  evidence_url       String
+  status             VerificationStatus  @default(pending)
+  rejection_reason   String?             @db.Text
+  created_at         DateTime            @default(now())
+  updated_at         DateTime            @updatedAt
+
+  student_profile StudentProfile @relation(fields: [student_profile_id], references: [id], onDelete: Cascade)
+
+  @@map("student_achievements")
+}
+
+model StudentOrganization {
+  id                 String   @id @default(uuid()) @db.Uuid
+  student_profile_id String   @db.Uuid
+  name               String
+  position           String
+  membership_period  String
+  description        String?  @db.Text
+  evidence_url       String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  student_profile StudentProfile @relation(fields: [student_profile_id], references: [id], onDelete: Cascade)
+
+  @@map("student_organizations")
+}
+
+model StudentTraining {
+  id                 String   @id @default(uuid()) @db.Uuid
+  student_profile_id String   @db.Uuid
+  name               String
+  organizer          String
+  membership_period  String
+  evidence_url       String
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  student_profile StudentProfile @relation(fields: [student_profile_id], references: [id], onDelete: Cascade)
+
+  @@map("student_trainings")
+}
+
+model StudentCommunityService {
+  id                 String   @id @default(uuid()) @db.Uuid
+  student_profile_id String   @db.Uuid
+  name               String
+  event_date         DateTime @db.Date
+  description        String?  @db.Text
+  evidence_url       String
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  student_profile StudentProfile @relation(fields: [student_profile_id], references: [id], onDelete: Cascade)
+
+  @@map("student_community_services")
+}

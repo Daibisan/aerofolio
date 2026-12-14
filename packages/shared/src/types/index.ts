@@ -1,0 +1,43 @@
+import type { z } from "zod";
+import type {
+  achievementCategorySchema,
+  errorResponseSchema,
+  fieldErrorDetailSchema,
+  paginationMetaSchema,
+  paginationQuerySchema,
+  portfolioVisibilitySchema,
+  searchPaginationQuerySchema,
+  uploadFolderSchema,
+  userRoleSchema,
+  uuidParamSchema,
+  validationErrorResponseSchema,
+} from "../schemas/common.schema.js";
+
+export type UserRole = z.infer<typeof userRoleSchema>;
+export type PortfolioVisibility = z.infer<typeof portfolioVisibilitySchema>;
+export type AchievementCategory = z.infer<typeof achievementCategorySchema>;
+export type VerificationStatus = z.infer<
+  typeof import("../schemas/common.schema.js").verificationStatusSchema
+>;
+export type UploadFolder = z.infer<typeof uploadFolderSchema>;
+
+export type UuidParam = z.infer<typeof uuidParamSchema>;
+export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
+export type SearchPaginationQuery = z.infer<typeof searchPaginationQuerySchema>;
+
+export type FieldErrorDetail = z.infer<typeof fieldErrorDetailSchema>;
+export type PaginationMeta = z.infer<typeof paginationMetaSchema>;
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;
+export type ValidationErrorResponse = z.infer<typeof validationErrorResponseSchema>;
+
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  message?: string;
+  data?: T;
+  error?: string;
+  errors?: FieldErrorDetail[];
+}
+
+export interface PaginatedApiResponse<T = unknown> extends ApiResponse<T[]> {
+  meta: PaginationMeta;
+}

@@ -5,6 +5,12 @@
   "scripts": {
     "dev:web": "pnpm --filter web dev",
     "build:web": "pnpm --filter web build",
-    "typecheck:web": "pnpm --filter web exec tsc --noEmit"
+    "typecheck:web": "pnpm --filter web exec tsc --noEmit",
+    "dev:api": "pnpm --filter api dev",
+    "build:api": "pnpm --filter api build",
+    "typecheck:api": "pnpm --filter api typecheck",
+    "test:api": "pnpm --filter api test",
+    "build:shared": "pnpm --filter @aerofolio/shared build",
+    "typecheck:shared": "pnpm --filter @aerofolio/shared typecheck"
   }
 }
