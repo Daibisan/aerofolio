@@ -6,6 +6,10 @@ import type {
 } from "../schemas/achievement.schema.js";
 import type { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import type {
+  createCommunityServiceSchema,
+  updateCommunityServiceSchema,
+} from "../schemas/communityService.schema.js";
+import type {
   createOrganizationSchema,
   updateOrganizationSchema,
 } from "../schemas/organization.schema.js";
@@ -61,6 +65,8 @@ export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
 export type CreateTrainingInput = z.infer<typeof createTrainingSchema>;
 export type UpdateTrainingInput = z.infer<typeof updateTrainingSchema>;
+export type CreateCommunityServiceInput = z.infer<typeof createCommunityServiceSchema>;
+export type UpdateCommunityServiceInput = z.infer<typeof updateCommunityServiceSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;

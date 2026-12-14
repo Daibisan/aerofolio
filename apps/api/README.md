@@ -26,6 +26,7 @@ REST API for **AeroFolio** — Portofolio & Prestasi Digital Mahasiswa (Fakultas
 - **Auth (`POST /api/auth/register`, `POST /api/auth/login`)**: Atomic student registration (`users` + `student_profiles` in `prisma.$transaction`) with `409` duplicate email/NIM handling, and JWT login for students and admins.
 - **Public Portfolio (`GET /api/portfolios`, `GET /api/portfolios/:nim`)**: Paginated public portfolio explorer (`search`, `major`) and detail view with `contact_email` fallback (`personal_email ?? users.email`) and `verified`-only achievements.
 - **Student Dashboard & Profile (`GET /api/students/me/dashboard`, `GET /api/students/me`, `PATCH /api/students/me`, `PATCH /api/students/me/avatar`)**: Student-only aggregated dashboard stats + 5 recent submissions, profile retrieval, partial biodata update with public visibility guard & auto-revert, and local avatar upload (`JPG/PNG <= 2MB`) with old file cleanup.
+- **Student Portfolio Items CRUD (`/api/students/me/achievements`, `/api/students/me/organizations`, `/api/students/me/trainings`, `/api/students/me/community-services`)**: Full `GET`/`POST`/`PATCH`/`DELETE` with ownership checks (`403`), achievement resubmit-to-`pending` on `PATCH`, and automatic local file cleanup on replace/delete.
 
 ### 5. Automated Testing (`tests/`)
 - Vitest + Supertest integration test suite (`vitest.config.ts`, `tests/setup.ts`, `tests/test.util.ts`, `tests/test.config.ts`).
