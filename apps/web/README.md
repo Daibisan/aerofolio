@@ -18,6 +18,11 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 - `src/i18n/translations.ts`, `uiTextId.ts`, `uiTextEn.ts`, `dictionary.ts`: Modular ID/EN localization dictionaries and typed `tr()` helper.
 - `src/data/constants.ts` & `src/data/seedData.ts`: FST study program constants, Frutiger Aero gradient tokens, SVG avatar generator, and initial demo datasets.
 
+### Stage 3: Global State Context & Shared UI Primitives
+- `src/hooks/useScrollLock.ts` & `src/utils/portfolioHelpers.ts`: Body scroll-lock management with scrollbar width compensation and profile-to-directory synchronization helpers.
+- `src/context/AppContext.tsx`: Centralized state management for active shell routing, role sessions (`student`/`admin`), bilingual toggle (`ID`/`EN`), portfolio preview state, CRUD state, modals, and toast notifications.
+- `src/components/common/`: Reusable Frutiger Aero UI primitives (`AmbientBackground`, `AppHeader`, `AppFooter`, `AvatarOrb`, `StatusBadge`, `QrCodeSvg`, `WorkspaceModal`, `QrCodeModal`, `DocumentPreviewModal`, and `ToastNotification`).
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`
