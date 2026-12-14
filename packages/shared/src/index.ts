@@ -1,3 +1,4 @@
+export * from "./schemas/achievement.schema.js";
 export * from "./schemas/auth.schema.js";
 export * from "./schemas/common.schema.js";
 export * from "./schemas/portfolio.schema.js";

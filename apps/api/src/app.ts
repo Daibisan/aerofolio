@@ -8,6 +8,7 @@ import YAML from "yamljs";
 import { env } from "./config/env.js";
 import { catchAll } from "./middleware/catchAll.middleware.js";
 import { globalErrorHandler } from "./middleware/globalErrorHandler.middleware.js";
+import { achievement_router } from "./modules/achievement/achievement.route.js";
 import { auth_router } from "./modules/auth/auth.route.js";
 import { health_router } from "./modules/health/health.route.js";
 import { portfolio_router } from "./modules/portfolio/portfolio.route.js";
@@ -52,6 +53,7 @@ app.use("/health", health_router);
 // Feature routes
 app.use("/api/auth", auth_router);
 app.use("/api/portfolios", portfolio_router);
+app.use("/api/students/me/achievements", achievement_router);
 app.use("/api/students", student_router);
 
 // 404 & Global Error Handler

@@ -1,4 +1,9 @@
 import type { z } from "zod";
+import type {
+  achievementQuerySchema,
+  createAchievementSchema,
+  updateAchievementSchema,
+} from "../schemas/achievement.schema.js";
 import type { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import type {
   publicPortfolioNimParamSchema,
@@ -41,6 +46,9 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type PublicPortfolioQuery = z.infer<typeof publicPortfolioQuerySchema>;
 export type PublicPortfolioNimParam = z.infer<typeof publicPortfolioNimParamSchema>;
 export type UpdateStudentProfileInput = z.infer<typeof updateStudentProfileSchema>;
+export type AchievementQuery = z.infer<typeof achievementQuerySchema>;
+export type CreateAchievementInput = z.infer<typeof createAchievementSchema>;
+export type UpdateAchievementInput = z.infer<typeof updateAchievementSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
