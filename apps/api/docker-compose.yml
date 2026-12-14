@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aerofolio-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aerofolio
+      POSTGRES_PASSWORD: aerofolio_password
+      POSTGRES_DB: aerofolio_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - aerofolio_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aerofolio -d aerofolio_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  aerofolio_pgdata:
