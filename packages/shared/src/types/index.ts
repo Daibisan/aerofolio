@@ -1,10 +1,27 @@
 import type { z } from "zod";
+import type {
+  achievementQuerySchema,
+  createAchievementSchema,
+  updateAchievementSchema,
+} from "../schemas/achievement.schema.js";
 import type { loginSchema, registerSchema } from "../schemas/auth.schema.js";
+import type {
+  createCommunityServiceSchema,
+  updateCommunityServiceSchema,
+} from "../schemas/communityService.schema.js";
+import type {
+  createOrganizationSchema,
+  updateOrganizationSchema,
+} from "../schemas/organization.schema.js";
 import type {
   publicPortfolioNimParamSchema,
   publicPortfolioQuerySchema,
 } from "../schemas/portfolio.schema.js";
 import type { updateStudentProfileSchema } from "../schemas/student.schema.js";
+import type {
+  createTrainingSchema,
+  updateTrainingSchema,
+} from "../schemas/training.schema.js";
 import type {
   achievementCategorySchema,
   errorResponseSchema,
@@ -41,6 +58,15 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type PublicPortfolioQuery = z.infer<typeof publicPortfolioQuerySchema>;
 export type PublicPortfolioNimParam = z.infer<typeof publicPortfolioNimParamSchema>;
 export type UpdateStudentProfileInput = z.infer<typeof updateStudentProfileSchema>;
+export type AchievementQuery = z.infer<typeof achievementQuerySchema>;
+export type CreateAchievementInput = z.infer<typeof createAchievementSchema>;
+export type UpdateAchievementInput = z.infer<typeof updateAchievementSchema>;
+export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
+export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
+export type CreateTrainingInput = z.infer<typeof createTrainingSchema>;
+export type UpdateTrainingInput = z.infer<typeof updateTrainingSchema>;
+export type CreateCommunityServiceInput = z.infer<typeof createCommunityServiceSchema>;
+export type UpdateCommunityServiceInput = z.infer<typeof updateCommunityServiceSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
