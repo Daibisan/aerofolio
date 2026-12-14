@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-aeroPrimary: #005EA8;
+  --color-aeroPrimaryHover: #004A85;
+  --color-aeroSecondary: #1B7A2F;
+  --color-aeroTertiary: #007791;
+  --color-aeroAqua: #D8F3FF;
+  --color-aeroNeutral: #F2F8FC;
+  --color-aeroSurface: #E6F4FA;
+  --color-aeroText: #0B253A;
+  --color-aeroMuted: #3E5C76;
+  --color-aeroBorder: #B8DFF2;
+
+  --font-aero: "Segoe UI", Frutiger, "Myriad Pro", "Open Sans", sans-serif;
+}

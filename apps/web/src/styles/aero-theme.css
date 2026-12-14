@@ -1,0 +1,501 @@
+/* ==========================================================================
+   DAYTIME LIGHT FRUTIGER AERO DESIGN SYSTEM (NO DARK AERO)
+   ========================================================================== */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+body {
+  font-family: "Segoe UI", Frutiger, "Myriad Pro", "Open Sans", sans-serif;
+  color: #0B253A;
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  /* Latar Langit Siang Cerah + Cakrawala Aqua-Putih + Sentuhan Hijau Alam Lembut */
+  background:
+    radial-gradient(circle at 75% 18%, rgba(255, 255, 255, 0.98) 0%, rgba(186, 230, 253, 0.55) 28%, transparent 58%),
+    radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.34) 0%, transparent 46%),
+    radial-gradient(circle at 85% 92%, rgba(134, 239, 172, 0.34) 0%, rgba(216, 243, 255, 0.35) 42%, transparent 72%),
+    linear-gradient(175deg, #BBE7FD 0%, #DCF3FE 26%, #F2F8FC 62%, #E3F7EC 100%);
+  background-attachment: fixed;
+}
+
+/* Sinar Matahari Diagonal & Pita Aurora Siang Hari */
+.sunbeam-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(122deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.08) 28%, transparent 45%),
+    linear-gradient(135deg, transparent 48%, rgba(125, 211, 252, 0.22) 62%, rgba(255, 255, 255, 0.45) 74%, transparent 88%);
+}
+
+.aurora-ribbon {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(44px);
+  border-radius: 9999px;
+  opacity: 0.55;
+}
+
+/* Gelembung Kaca Mengambang di Latar Belakang */
+.bg-bubble {
+  position: fixed;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.94) 0%, rgba(186, 230, 253, 0.45) 55%, rgba(0, 119, 145, 0.12) 88%, rgba(255, 255, 255, 0.78) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.96),
+    inset 0 -4px 10px rgba(0, 94, 168, 0.14),
+    0 8px 20px rgba(0, 94, 168, 0.08);
+  animation: floatBubble 7s ease-in-out infinite;
+}
+
+@keyframes floatBubble {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+
+/* Navbar Light Aero Glass (Fixed Top 64px) */
+.navbar-light-aero {
+  height: 64px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(235, 248, 255, 0.84) 100%);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border-bottom: 1px solid #B8DFF2;
+  box-shadow:
+    0 4px 20px rgba(0, 94, 168, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* Hero Section Full Viewport (100vh dengan ruang aman header 64px) */
+.hero-full-viewport {
+  min-height: 100vh;
+  padding-top: 64px;
+  display: flex;
+  align-items: center;
+}
+
+/* Directory Section dengan ruang aman header saat di-scroll */
+.explore-snap-section {
+  padding-top: 92px;
+}
+
+/* 1. Main Card (Panel Tajuk / Hero Direktori, Mahasiswa & Admin) */
+.card-aero-main,
+.directory-hero-glass {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(135deg, rgba(214, 242, 255, 0.84) 0%, rgba(255, 255, 255, 0.76) 54%, rgba(224, 247, 236, 0.82) 100%);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid rgba(115, 182, 224, 0.52);
+  box-shadow:
+    0 14px 32px -12px rgba(0, 94, 168, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* Pita Kilau Atas 3.5px Gradasi Biru-Cyan-Hijau pada Main Card */
+.card-aero-main::before,
+.directory-hero-glass::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: linear-gradient(90deg, #2795E8 0%, #00B4D8 52%, #32B34D 100%);
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Ornamen Cincin Gelembung Kaca Transparan Tipis di Sisi Kanan Atas Main Card */
+.card-aero-main::after,
+.directory-hero-glass::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  top: -34px;
+  width: 168px;
+  height: 168px;
+  border-radius: 9999px;
+  border: 14px solid rgba(255, 255, 255, 0.36);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.42), rgba(187, 231, 253, 0.08) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card-aero-main > *,
+.directory-hero-glass > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sticky Filter Bar saat Menempel di Bawah Header (64px) */
+.prodi-sticky-bar {
+  position: sticky;
+  top: 64px;
+  z-index: 30;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 50%),
+    rgba(240, 250, 255, 0.68);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid rgba(115, 182, 224, 0.45);
+  box-shadow:
+    0 8px 20px -14px rgba(18, 86, 138, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  transition: background 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out, border-radius 200ms ease-out;
+}
+
+.prodi-sticky-bar.is-stuck {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(235, 248, 255, 0.88) 100%);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-color: rgba(115, 182, 224, 0.52);
+  border-bottom: 1px solid rgba(102, 174, 220, 0.65);
+  box-shadow:
+    0 12px 24px -12px rgba(18, 86, 138, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* 2. Sub-Card */
+.card-aero-sub,
+.student-acrylic-card {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 42%),
+    rgba(242, 250, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid rgba(115, 182, 224, 0.45);
+  box-shadow:
+    0 10px 24px -14px rgba(18, 86, 138, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.36);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 200ms ease-out,
+    box-shadow 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+/* 3. Hover State Sub-Card */
+.card-aero-sub.card-aero-hover:hover,
+.student-acrylic-card:hover {
+  transform: translateY(-2px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.04) 44%),
+    rgba(242, 250, 255, 0.88);
+  border-color: rgba(82, 168, 222, 0.68);
+  box-shadow:
+    0 14px 28px -12px rgba(18, 86, 138, 0.32),
+    0 0 16px rgba(56, 189, 248, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.50);
+}
+
+/* Pendar Aqua & Bubble Lembut di Belakang Batas Antar-Card Grid */
+.grid-aqua-glow {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(38px);
+  z-index: 0;
+}
+
+.grid-boundary-bubble {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92) 0%, rgba(186, 230, 253, 0.42) 52%, rgba(0, 119, 145, 0.10) 88%, rgba(255, 255, 255, 0.72) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 8px rgba(0, 94, 168, 0.12);
+}
+
+/* Frosted Light Aero Glass Card */
+.card-aero-glass {
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(230, 244, 250, 0.82) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid #B8DFF2;
+  box-shadow:
+    0 10px 28px rgba(0, 94, 168, 0.10),
+    inset 0 1px 0 #FFFFFF;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease-out, border-color 220ms ease-out;
+}
+
+.card-aero-glass::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 1), transparent);
+  pointer-events: none;
+}
+
+.card-aero-hover:hover {
+  transform: translateY(-4px);
+  border-color: #6BBCE6;
+  box-shadow:
+    0 16px 34px rgba(0, 94, 168, 0.17),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* Primary Glossy Blue Pill Button */
+.button-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 26px;
+  border-radius: 9999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #2795E8 0%, #005EA8 52%, #004A85 100%);
+  border: 1px solid #00457C;
+  box-shadow:
+    0 6px 16px rgba(0, 94, 168, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 180ms ease-out;
+  text-shadow: 0 1px 2px rgba(0, 32, 64, 0.45);
+}
+
+/* Secondary Glossy Eco-Green Pill Button */
+.button-secondary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 26px;
+  border-radius: 9999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #32B34D 0%, #1B7A2F 52%, #136124 100%);
+  border: 1px solid #125620;
+  box-shadow:
+    0 6px 16px rgba(27, 122, 47, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 180ms ease-out;
+  text-shadow: 0 1px 2px rgba(9, 44, 16, 0.45);
+}
+
+/* Top Specular Highlight */
+.button-primary::after,
+.button-secondary::after,
+.button-header-login::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 6%;
+  right: 6%;
+  height: 48%;
+  border-radius: 9999px 9999px 45% 45%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.14) 100%);
+  pointer-events: none;
+}
+
+.button-primary:hover {
+  background: linear-gradient(180deg, #35A2F2 0%, #004A85 55%, #003A6B 100%);
+  box-shadow:
+    0 8px 22px rgba(0, 119, 182, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  transform: translateY(-1px);
+}
+
+.button-secondary:hover {
+  background: linear-gradient(180deg, #3CC458 0%, #166827 55%, #0F4E1C 100%);
+  box-shadow:
+    0 8px 22px rgba(27, 122, 47, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transform: translateY(-1px);
+}
+
+/* Tombol Login Glossy di Header */
+.button-header-login {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #2795E8 0%, #005EA8 55%, #004A85 100%);
+  border: 1px solid #00457C;
+  box-shadow:
+    0 3px 10px rgba(0, 94, 168, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 180ms ease-out;
+}
+
+.button-header-login:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 15px rgba(0, 94, 168, 0.38);
+}
+
+/* Skeuomorphic Light Glass Tactile Button */
+.button-glass-tactile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0B253A;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E3F4FC 100%);
+  border: 1px solid #A6D4EC;
+  box-shadow:
+    0 3px 8px rgba(0, 94, 168, 0.10),
+    inset 0 1px 0 #FFFFFF;
+  cursor: pointer;
+  transition: all 180ms ease-out;
+}
+
+.button-glass-tactile:hover {
+  background: linear-gradient(180deg, #FFFFFF 0%, #CBEBFA 100%);
+  border-color: #5BB5E5;
+  box-shadow: 0 5px 14px rgba(0, 94, 168, 0.16);
+}
+
+/* Recessed Glass Input */
+.input-glass {
+  height: 44px;
+  width: 100%;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 0.9375rem;
+  color: #0B253A;
+  background: linear-gradient(180deg, #E8F5FC 0%, #F7FBFE 40%, #FFFFFF 100%);
+  border: 1px solid #A6D4EC;
+  box-shadow:
+    inset 0 2px 5px rgba(11, 37, 58, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.95);
+  outline: none;
+  transition: all 180ms ease-out;
+}
+
+.input-glass::placeholder {
+  color: #3E5C76;
+  opacity: 0.85;
+}
+
+.input-glass:focus {
+  border-color: #007791;
+  background: #FFFFFF;
+  box-shadow:
+    inset 0 1px 2px rgba(11, 37, 58, 0.04),
+    0 0 0 3px rgba(56, 189, 248, 0.30);
+}
+
+/* Glossy Aqua Badge */
+.badge-aqua {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #0B253A;
+  background: linear-gradient(180deg, #FFFFFF 0%, #D8F3FF 100%);
+  border: 1px solid #96D4F2;
+  box-shadow:
+    0 2px 6px rgba(0, 94, 168, 0.08),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.badge-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: linear-gradient(180deg, #E6FCEF 0%, #C2F5D6 100%);
+  color: #14532D;
+  border: 1px solid #86EFAC;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Glossy 3D Orb Icon */
+.aero-orb-icon {
+  position: relative;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 4px 12px rgba(0, 94, 168, 0.25),
+    inset 0 2px 3px rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+}
+
+.aero-orb-icon::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 14%;
+  right: 14%;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.12) 100%);
+  pointer-events: none;
+}
+
+/* Frame Foto Profil Mahasiswa */
+.aero-photo-avatar {
+  position: relative;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 2px solid #FFFFFF;
+  box-shadow:
+    0 4px 12px rgba(0, 94, 168, 0.22),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #D8F3FF 0%, #BAE6FD 100%);
+}

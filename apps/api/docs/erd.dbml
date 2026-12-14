@@ -1,0 +1,93 @@
+Enum user_role_enum {
+  student
+  admin
+}
+
+Enum portfolio_visibility_enum {
+  public
+  private
+}
+
+Enum achievement_category_enum {
+  academic
+  non_academic
+}
+
+Enum verification_status_enum {
+  pending
+  verified
+  rejected
+}
+
+Table users {
+  id uuid [pk]
+  email varchar [unique, not null]
+  password_hash varchar [not null]
+  role user_role_enum [not null, default: 'student']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table student_profiles {
+  id uuid [pk]
+  user_id uuid [unique, not null, ref: - users.id]
+  full_name varchar [not null]
+  nim varchar [unique, not null]
+  avatar_url varchar [note: 'URL atau path file foto profil']
+  major varchar [not null] 
+  personal_email varchar [note: 'Opsional: email pribadi untuk kontak di portofolio publik']
+  bio text
+  portfolio_visibility portfolio_visibility_enum [not null, default: 'private']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table student_achievements {
+  id uuid [pk]
+  student_profile_id uuid [not null, ref: > student_profiles.id]
+  name varchar [not null]
+  category achievement_category_enum [not null]
+  level varchar [note: 'Opsional: Nasional, Internasional, dll.']
+  organizer varchar [not null]
+  year integer [not null]
+  rank_obtained varchar [not null]
+  evidence_url varchar [not null, note: 'URL atau path file sertif/dokumentasi/piagam']
+  status verification_status_enum [not null, default: 'pending']
+  rejection_reason text [note: 'Opsional: alasan penolakan dari admin jika status rejected']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table student_organizations {
+  id uuid [pk]
+  student_profile_id uuid [not null, ref: > student_profiles.id]
+  name varchar [not null]
+  position varchar [not null]
+  membership_period varchar [not null]
+  description text
+  evidence_url varchar [note: 'URL atau path file sertif/dokumentasi']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table student_trainings {
+  id uuid [pk]
+  student_profile_id uuid [not null, ref: > student_profiles.id]
+  name varchar [not null]
+  organizer varchar [not null]
+  membership_period varchar [not null]
+  evidence_url varchar [not null, note: 'URL atau path file sertif']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
+
+Table student_community_services {
+  id uuid [pk]
+  student_profile_id uuid [not null, ref: > student_profiles.id]
+  name varchar [not null, note: 'Nama kegiatan pengabdian masyarakat']
+  event_date date [not null]
+  description text
+  evidence_url varchar [not null, note: 'URL atau path file dokumentasi']
+  created_at timestamp [default: `now()`]
+  updated_at timestamp [default: `now()`]
+}
