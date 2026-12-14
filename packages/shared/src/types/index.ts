@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import type {
   achievementCategorySchema,
   errorResponseSchema,
@@ -29,6 +30,9 @@ export type FieldErrorDetail = z.infer<typeof fieldErrorDetailSchema>;
 export type PaginationMeta = z.infer<typeof paginationMetaSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export type ValidationErrorResponse = z.infer<typeof validationErrorResponseSchema>;
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;

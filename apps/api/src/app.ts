@@ -8,6 +8,7 @@ import YAML from "yamljs";
 import { env } from "./config/env.js";
 import { catchAll } from "./middleware/catchAll.middleware.js";
 import { globalErrorHandler } from "./middleware/globalErrorHandler.middleware.js";
+import { auth_router } from "./modules/auth/auth.route.js";
 import { health_router } from "./modules/health/health.route.js";
 
 const app = express();
@@ -45,6 +46,9 @@ if (env.NODE_ENV !== "production") {
 
 // Health check
 app.use("/health", health_router);
+
+// Feature routes
+app.use("/api/auth", auth_router);
 
 // 404 & Global Error Handler
 app.use(catchAll);
