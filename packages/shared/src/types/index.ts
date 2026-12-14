@@ -6,6 +6,10 @@ import type {
 } from "../schemas/achievement.schema.js";
 import type { loginSchema, registerSchema } from "../schemas/auth.schema.js";
 import type {
+  createOrganizationSchema,
+  updateOrganizationSchema,
+} from "../schemas/organization.schema.js";
+import type {
   publicPortfolioNimParamSchema,
   publicPortfolioQuerySchema,
 } from "../schemas/portfolio.schema.js";
@@ -49,6 +53,8 @@ export type UpdateStudentProfileInput = z.infer<typeof updateStudentProfileSchem
 export type AchievementQuery = z.infer<typeof achievementQuerySchema>;
 export type CreateAchievementInput = z.infer<typeof createAchievementSchema>;
 export type UpdateAchievementInput = z.infer<typeof updateAchievementSchema>;
+export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
+export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;

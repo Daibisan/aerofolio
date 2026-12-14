@@ -11,6 +11,7 @@ import { globalErrorHandler } from "./middleware/globalErrorHandler.middleware.j
 import { achievement_router } from "./modules/achievement/achievement.route.js";
 import { auth_router } from "./modules/auth/auth.route.js";
 import { health_router } from "./modules/health/health.route.js";
+import { organization_router } from "./modules/organization/organization.route.js";
 import { portfolio_router } from "./modules/portfolio/portfolio.route.js";
 import { student_router } from "./modules/student/student.route.js";
 
@@ -54,6 +55,7 @@ app.use("/health", health_router);
 app.use("/api/auth", auth_router);
 app.use("/api/portfolios", portfolio_router);
 app.use("/api/students/me/achievements", achievement_router);
+app.use("/api/students/me/organizations", organization_router);
 app.use("/api/students", student_router);
 
 // 404 & Global Error Handler
