@@ -4,6 +4,7 @@ import type {
   publicPortfolioNimParamSchema,
   publicPortfolioQuerySchema,
 } from "../schemas/portfolio.schema.js";
+import type { updateStudentProfileSchema } from "../schemas/student.schema.js";
 import type {
   achievementCategorySchema,
   errorResponseSchema,
@@ -39,6 +40,7 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type PublicPortfolioQuery = z.infer<typeof publicPortfolioQuerySchema>;
 export type PublicPortfolioNimParam = z.infer<typeof publicPortfolioNimParamSchema>;
+export type UpdateStudentProfileInput = z.infer<typeof updateStudentProfileSchema>;
 
 export interface ApiResponse<T = unknown> {
   success: boolean;

@@ -26,6 +26,7 @@ export const globalErrorHandler: ErrorRequestHandler<Record<string, never>, ApiR
   } else if (err instanceof AppError) {
     statusCode = err.statusCode;
     message = err.message;
+    errors = err.errors;
   } else if (err instanceof multer.MulterError) {
     statusCode = 400;
     message = err.code === "LIMIT_FILE_SIZE" ? "File size exceeds limit" : err.message;
