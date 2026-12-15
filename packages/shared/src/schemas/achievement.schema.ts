@@ -4,6 +4,24 @@ import {
   verificationStatusSchema,
 } from "./common.schema.js";
 
+// Helper untuk parsing field multipart/form-data yang bisa berupa string tunggal, JSON array string, atau array
+export const stringArrayFormFieldSchema = z.preprocess((val) => {
+  if (val === undefined || val === null || val === "") return undefined;
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        return [trimmed];
+      }
+    }
+    return [trimmed];
+  }
+  return val;
+}, z.array(z.string().min(1)).optional());
+
 export const achievementQuerySchema = z.object({
   status: verificationStatusSchema.optional(),
   category: achievementCategorySchema.optional(),
@@ -20,4 +38,6 @@ export const createAchievementSchema = z.object({
   rank_obtained: z.string().trim().min(1).default("Participant"),
 });
 
-export const updateAchievementSchema = createAchievementSchema.partial();
+export const updateAchievementSchema = createAchievementSchema.partial().extend({
+  remove_evidence_urls: stringArrayFormFieldSchema,
+});

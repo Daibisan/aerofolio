@@ -17,7 +17,7 @@ const formatAchievement = (item: {
   organizer: string;
   year: number;
   rank_obtained: string;
-  evidence_url: string;
+  evidence_urls: string[];
   status: "pending" | "verified" | "rejected";
   rejection_reason: string | null;
   created_at: Date;
@@ -30,7 +30,7 @@ const formatAchievement = (item: {
   organizer: item.organizer,
   year: item.year,
   rank_obtained: item.rank_obtained,
-  evidence_url: item.evidence_url,
+  evidence_urls: item.evidence_urls,
   status: item.status,
   rejection_reason: item.rejection_reason,
   created_at: item.created_at,
@@ -76,9 +76,9 @@ const listAchievements = async (
 const createAchievement = async (
   studentProfileId: string,
   input: CreateAchievementInput,
-  filename: string,
+  filenames: string[],
 ) => {
-  const evidenceUrl = `/uploads/achievements/${filename}`;
+  const evidenceUrls = filenames.map((name) => `/uploads/achievements/${name}`);
 
   const created = await prisma.studentAchievement.create({
     data: {
@@ -89,7 +89,7 @@ const createAchievement = async (
       organizer: input.organizer,
       year: input.year,
       rank_obtained: input.rank_obtained,
-      evidence_url: evidenceUrl,
+      evidence_urls: evidenceUrls,
       status: "pending",
     },
   });
@@ -101,27 +101,47 @@ const updateAchievement = async (
   studentProfileId: string,
   id: string,
   input: UpdateAchievementInput,
-  filename?: string,
+  newFilenames: string[] = [],
 ) => {
-  const newEvidenceUrl = filename ? `/uploads/achievements/${filename}` : undefined;
+  const newEvidenceUrls = newFilenames.map(
+    (name) => `/uploads/achievements/${name}`,
+  );
 
   const existing = await prisma.studentAchievement.findUnique({
     where: { id },
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
   if (!existing) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Achievement not found", 404);
   }
 
   if (existing.student_profile_id !== studentProfileId) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Forbidden", 403);
+  }
+
+  const removeSet = new Set(input.remove_evidence_urls ?? []);
+  const keptUrls = existing.evidence_urls.filter((url) => !removeSet.has(url));
+  const finalEvidenceUrls = [...keptUrls, ...newEvidenceUrls];
+
+  if (finalEvidenceUrls.length === 0) {
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
+    throw new AppError("Validation Error", 400, [
+      { field: "evidence", message: "At least 1 evidence file must remain" },
+    ]);
+  }
+
+  if (finalEvidenceUrls.length > 5) {
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
+    throw new AppError("Validation Error", 400, [
+      { field: "evidence", message: "Maximum 5 evidence files allowed" },
+    ]);
   }
 
   const updated = await prisma.studentAchievement.update({
@@ -135,15 +155,15 @@ const updateAchievement = async (
       ...(input.rank_obtained !== undefined
         ? { rank_obtained: input.rank_obtained }
         : {}),
-      ...(newEvidenceUrl !== undefined ? { evidence_url: newEvidenceUrl } : {}),
-      // Resubmit flow: any PATCH resets status to pending and clears rejection_reason
+      evidence_urls: finalEvidenceUrls,
       status: "pending",
       rejection_reason: null,
     },
   });
 
-  if (newEvidenceUrl && existing.evidence_url) {
-    await deleteLocalFile(existing.evidence_url);
+  const removedUrls = existing.evidence_urls.filter((url) => removeSet.has(url));
+  if (removedUrls.length > 0) {
+    await Promise.all(removedUrls.map((url) => deleteLocalFile(url)));
   }
 
   return formatAchievement(updated);
@@ -155,7 +175,7 @@ const deleteAchievement = async (studentProfileId: string, id: string) => {
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
@@ -168,7 +188,7 @@ const deleteAchievement = async (studentProfileId: string, id: string) => {
   }
 
   await prisma.studentAchievement.delete({ where: { id } });
-  await deleteLocalFile(existing.evidence_url);
+  await Promise.all(existing.evidence_urls.map((url) => deleteLocalFile(url)));
 };
 
 export const achievementService = {

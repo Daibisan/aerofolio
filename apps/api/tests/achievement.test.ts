@@ -26,7 +26,7 @@ describe("Student Achievements CRUD (/api/students/me/achievements)", () => {
     await Promise.all(createdFiles.map((f) => deleteLocalFile(f)));
   });
 
-  it("201 & 200: creates, lists, updates (resets to pending), and deletes achievement with file cleanup", async () => {
+  it("201 & 200: creates with multi-file, updates partial files (resets to pending), and deletes with full cleanup", async () => {
     const token = await registerStudent();
 
     const createRes = await request(app)
@@ -40,13 +40,20 @@ describe("Student Achievements CRUD (/api/students/me/achievements)", () => {
       .attach("evidence", Buffer.from("pdf-1"), {
         filename: "cert1.pdf",
         contentType: "application/pdf",
+      })
+      .attach("evidence", Buffer.from("png-2"), {
+        filename: "doc2.png",
+        contentType: "image/png",
       });
 
     expect(createRes.status).toBe(201);
     expect(createRes.body.data.status).toBe("pending");
     const id = createRes.body.data.id as string;
-    const firstFile = createRes.body.data.evidence_url as string;
-    createdFiles.push(firstFile);
+    const initialFiles = createRes.body.data.evidence_urls as string[];
+    expect(initialFiles).toHaveLength(2);
+    createdFiles.push(...initialFiles);
+
+    const [firstFile, secondFile] = initialFiles;
 
     // Simulate admin rejecting it
     await prisma.studentAchievement.update({
@@ -62,26 +69,40 @@ describe("Student Achievements CRUD (/api/students/me/achievements)", () => {
     expect(listRes.status).toBe(200);
     expect(listRes.body.data).toHaveLength(1);
 
-    // PATCH resets status to pending and clears rejection_reason, and replaces file
+    // PATCH removes firstFile, keeps secondFile, adds thirdFile, and resets status to pending
     const patchRes = await request(app)
       .patch(`/api/students/me/achievements/${id}`)
       .set("Authorization", `Bearer ${token}`)
       .field("title", "Juara 1 Hackathon Revised")
-      .attach("evidence", Buffer.from("pdf-2"), {
-        filename: "cert2.pdf",
+      .field("remove_evidence_urls", JSON.stringify([firstFile]))
+      .attach("evidence", Buffer.from("pdf-3"), {
+        filename: "cert3.pdf",
         contentType: "application/pdf",
       });
 
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.status).toBe("pending");
     expect(patchRes.body.data.rejection_reason).toBeNull();
-    const secondFile = patchRes.body.data.evidence_url as string;
-    createdFiles.push(secondFile);
+    const updatedFiles = patchRes.body.data.evidence_urls as string[];
+    expect(updatedFiles).toHaveLength(2);
+    expect(updatedFiles).toContain(secondFile);
+    expect(updatedFiles).not.toContain(firstFile);
 
+    const thirdFile = updatedFiles.find((u) => u !== secondFile)!;
+    createdFiles.push(thirdFile);
+
+    // Removed file must be deleted from disk; kept & new files must remain
     await expect(
       fs.access(path.resolve(process.cwd(), firstFile.replace(/^\/+/, ""))),
     ).rejects.toThrow();
+    await expect(
+      fs.access(path.resolve(process.cwd(), secondFile.replace(/^\/+/, ""))),
+    ).resolves.toBeUndefined();
+    await expect(
+      fs.access(path.resolve(process.cwd(), thirdFile.replace(/^\/+/, ""))),
+    ).resolves.toBeUndefined();
 
+    // DELETE removes record and all remaining files
     const deleteRes = await request(app)
       .delete(`/api/students/me/achievements/${id}`)
       .set("Authorization", `Bearer ${token}`);
@@ -90,6 +111,24 @@ describe("Student Achievements CRUD (/api/students/me/achievements)", () => {
     await expect(
       fs.access(path.resolve(process.cwd(), secondFile.replace(/^\/+/, ""))),
     ).rejects.toThrow();
+    await expect(
+      fs.access(path.resolve(process.cwd(), thirdFile.replace(/^\/+/, ""))),
+    ).rejects.toThrow();
+  });
+
+  it("400: rejects creation without evidence files", async () => {
+    const token = await registerStudent();
+
+    const res = await request(app)
+      .post("/api/students/me/achievements")
+      .set("Authorization", `Bearer ${token}`)
+      .field("title", "Tanpa Bukti")
+      .field("category", "academic")
+      .field("level", "Nasional")
+      .field("organizer", "Org")
+      .field("year", "2026");
+
+    expect(res.status).toBe(400);
   });
 
   it("403 & 404: enforces ownership and handles non-existent UUID", async () => {
@@ -110,7 +149,7 @@ describe("Student Achievements CRUD (/api/students/me/achievements)", () => {
       });
 
     const id = createRes.body.data.id as string;
-    createdFiles.push(createRes.body.data.evidence_url as string);
+    createdFiles.push(...(createRes.body.data.evidence_urls as string[]));
 
     const forbiddenRes = await request(app)
       .patch(`/api/students/me/achievements/${id}`)

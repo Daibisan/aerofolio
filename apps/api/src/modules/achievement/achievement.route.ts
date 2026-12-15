@@ -24,14 +24,14 @@ router.use(requireAuth, authorize("student"));
 router.get("/", validate({ query: achievementQuerySchema }), listAchievements);
 router.post(
   "/",
-  uploadEvidence.single("evidence"),
+  uploadEvidence.array("evidence", 5),
   validate({ body: createAchievementSchema }),
   createAchievement,
 );
 router.patch(
   "/:id",
   validate({ params: uuidParamSchema }),
-  uploadEvidence.single("evidence"),
+  uploadEvidence.array("evidence", 5),
   validate({ body: updateAchievementSchema }),
   updateAchievement,
 );

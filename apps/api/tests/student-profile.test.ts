@@ -1,7 +1,6 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import app from "../src/app.js";
-import { prisma } from "../src/lib/prisma.js";
 import { getAdminToken, seed } from "./test.util.js";
 
 const registerStudent = async () => {
@@ -14,13 +13,9 @@ const registerStudent = async () => {
   };
 
   const res = await request(app).post("/api/auth/register").send(payload);
-  const profile = await prisma.studentProfile.findUniqueOrThrow({
-    where: { nim: payload.nim },
-  });
 
   return {
     token: res.body.data.token as string,
-    profile,
     payload,
   };
 };
@@ -73,14 +68,13 @@ describe("Student Profile Endpoints (/api/students/me)", () => {
       expect(response.body.data.bio).toBe("Backend & Cloud Enthusiast");
     });
 
-    it("400: blocks setting portfolio_visibility to public when bio or avatar is missing", async () => {
+    it("400: blocks setting portfolio_visibility to public when bio is missing", async () => {
       const { token } = await registerStudent();
 
       const response = await request(app)
         .patch("/api/students/me")
         .set("Authorization", `Bearer ${token}`)
         .send({
-          bio: "Only bio, no avatar",
           portfolio_visibility: "public",
         });
 
@@ -90,18 +84,13 @@ describe("Student Profile Endpoints (/api/students/me)", () => {
       expect(response.body.errors).toEqual([
         {
           field: "portfolio_visibility",
-          message: "Complete your bio and avatar before setting portfolio to public",
+          message: "Complete your bio before setting portfolio to public",
         },
       ]);
     });
 
-    it("200: allows setting portfolio_visibility to public when both bio and avatar exist, and reverts to private if bio is cleared", async () => {
-      const { token, profile } = await registerStudent();
-
-      await prisma.studentProfile.update({
-        where: { id: profile.id },
-        data: { avatar_url: "/uploads/avatars/avatar.png" },
-      });
+    it("200: allows setting portfolio_visibility to public when bio exists, and reverts to private if bio is cleared", async () => {
+      const { token } = await registerStudent();
 
       const publicRes = await request(app)
         .patch("/api/students/me")

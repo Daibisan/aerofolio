@@ -621,6 +621,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  
   # ============================================================================
   # KELOMPOK 3: STUDENT PORTFOLIO ITEMS - CRUD (16 ENDPOINT)
   # ============================================================================
@@ -712,8 +713,8 @@ paths:
 
     post:
       tags: [Student Achievements]
-      summary: Ajukan prestasi baru beserta unggah bukti sertifikat
-      description: Menyimpan bukti ke /uploads/achievements/{uuid}.{ext} dan membuat record dengan status default 'pending'.
+      summary: Ajukan prestasi baru beserta unggah bukti sertifikat (multi-file)
+      description: Menyimpan 1 hingga 5 file bukti ke /uploads/achievements/{uuid}.{ext} dan membuat record dengan status default 'pending'.
       security:
         - bearerAuth: []
       requestBody:
@@ -740,13 +741,18 @@ paths:
                 year:
                   type: integer
                   example: 2026
-                description:
+                rank_obtained:
                   type: string
-                  example: "Meraih juara 1 kategori pengembangan sistem cerdas."
+                  default: "Participant"
+                  example: "Juara 1"
                 evidence:
-                  type: string
-                  format: binary
-                  description: File sertifikat bukti prestasi (PDF/JPG/PNG, maksimal 5MB)
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Daftar file sertifikat bukti prestasi (PDF/JPG/PNG/WEBP, 1-5 file @ maksimal 5MB)
       responses:
         '201':
           description: Prestasi berhasil diajukan
@@ -760,7 +766,7 @@ paths:
                     example: true
                   message:
                     type: string
-                    example: "Achievement submitted!"
+                    example: "Achievement created!"
                   data:
                     $ref: '#/components/schemas/AchievementItem'
         '400':
@@ -777,7 +783,7 @@ paths:
                     message: "Validation Error"
                     errors:
                       - field: "evidence"
-                        message: "Certificate file is required (PDF/JPG/PNG, max 5MB)"
+                        message: "At least 1 evidence file is required"
         '401':
           description: Unauthorized
           content:
@@ -813,7 +819,7 @@ paths:
     patch:
       tags: [Student Achievements]
       summary: Edit atau ajukan ulang (resubmit) prestasi
-      description: Melakukan partial update data prestasi. Jika ada file evidence baru, file lama dihapus. Status di-reset ke 'pending' dan rejection_reason menjadi null.
+      description: Melakukan partial update data prestasi. Mendukung penambahan file evidence baru maupun penghapusan parsial file lama via remove_evidence_urls (total akhir 1-5 file). Status di-reset ke 'pending' dan rejection_reason menjadi null.
       security:
         - bearerAuth: []
       parameters:
@@ -841,12 +847,20 @@ paths:
                   type: string
                 year:
                   type: integer
-                description:
+                rank_obtained:
                   type: string
+                remove_evidence_urls:
+                  type: array
+                  items:
+                    type: string
+                  description: Opsional - daftar URL file bukti lama yang ingin dihapus (dapat dikirim sebagai JSON array string)
                 evidence:
-                  type: string
-                  format: binary
-                  description: Opsional - file sertifikat pengganti (PDF/JPG/PNG, maksimal 5MB)
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Opsional - file sertifikat tambahan (PDF/JPG/PNG/WEBP, maksimal 5MB per file)
       responses:
         '200':
           description: Prestasi berhasil diperbarui dan diajukan ulang
@@ -860,7 +874,7 @@ paths:
                     example: true
                   message:
                     type: string
-                    example: "Achievement updated and resubmitted!"
+                    example: "Achievement updated!"
                   data:
                     $ref: '#/components/schemas/AchievementItem'
         '400':
@@ -876,8 +890,8 @@ paths:
                     success: false
                     message: "Validation Error"
                     errors:
-                      - field: "year"
-                        message: "Year must be a valid 4-digit integer"
+                      - field: "evidence"
+                        message: "At least 1 evidence file must remain"
         '401':
           description: Unauthorized
           content:
@@ -923,7 +937,7 @@ paths:
 
     delete:
       tags: [Student Achievements]
-      summary: Hapus data prestasi beserta file buktinya
+      summary: Hapus data prestasi beserta seluruh file buktinya
       security:
         - bearerAuth: []
       parameters:
@@ -1068,9 +1082,12 @@ paths:
                   type: string
                   example: "Mengkoordinasikan program kerja pengembangan perangkat lunak dan bootcamp."
                 evidence:
-                  type: string
-                  format: binary
-                  description: Opsional - SK kepengurusan / sertifikat (PDF/JPG/PNG, maksimal 5MB)
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Opsional - SK kepengurusan / sertifikat (PDF/JPG/PNG/WEBP, maksimal 5 file @ 5MB)
       responses:
         '201':
           description: Data organisasi berhasil ditambahkan
@@ -1084,7 +1101,7 @@ paths:
                     example: true
                   message:
                     type: string
-                    example: "Organization added!"
+                    example: "Organization created!"
                   data:
                     $ref: '#/components/schemas/OrganizationItem'
         '400':
@@ -1161,9 +1178,18 @@ paths:
                   type: string
                 description:
                   type: string
+                remove_evidence_urls:
+                  type: array
+                  items:
+                    type: string
+                  description: Opsional - daftar URL file bukti lama yang ingin dihapus
                 evidence:
-                  type: string
-                  format: binary
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Opsional - file bukti tambahan (maksimal total 5 file)
       responses:
         '200':
           description: Data organisasi berhasil diperbarui
@@ -1240,7 +1266,7 @@ paths:
 
     delete:
       tags: [Student Organizations]
-      summary: Hapus data riwayat organisasi
+      summary: Hapus data riwayat organisasi beserta seluruh file buktinya
       security:
         - bearerAuth: []
       parameters:
@@ -1381,13 +1407,13 @@ paths:
                 year:
                   type: integer
                   example: 2026
-                description:
-                  type: string
-                  example: "Pelatihan intensif arsitektur cloud dan deployment kontainer."
                 evidence:
-                  type: string
-                  format: binary
-                  description: Opsional - sertifikat pelatihan (PDF/JPG/PNG, maksimal 5MB)
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Opsional - sertifikat pelatihan (PDF/JPG/PNG/WEBP, maksimal 5 file @ 5MB)
       responses:
         '201':
           description: Data pelatihan berhasil ditambahkan
@@ -1401,7 +1427,7 @@ paths:
                     example: true
                   message:
                     type: string
-                    example: "Training added!"
+                    example: "Training created!"
                   data:
                     $ref: '#/components/schemas/TrainingItem'
         '400':
@@ -1418,7 +1444,7 @@ paths:
                     message: "Validation Error"
                     errors:
                       - field: "title"
-                        message: "Training title is required"
+                        message: "Title is required"
         '401':
           description: Unauthorized
           content:
@@ -1476,11 +1502,18 @@ paths:
                   type: string
                 year:
                   type: integer
-                description:
-                  type: string
+                remove_evidence_urls:
+                  type: array
+                  items:
+                    type: string
+                  description: Opsional - daftar URL file bukti lama yang ingin dihapus
                 evidence:
-                  type: string
-                  format: binary
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Opsional - file bukti tambahan (maksimal total 5 file)
       responses:
         '200':
           description: Data pelatihan berhasil diperbarui
@@ -1557,7 +1590,7 @@ paths:
 
     delete:
       tags: [Student Trainings]
-      summary: Hapus data riwayat pelatihan
+      summary: Hapus data riwayat pelatihan beserta seluruh file buktinya
       security:
         - bearerAuth: []
       parameters:
@@ -1687,27 +1720,24 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [title, location, year, role]
+              required: [title, year]
               properties:
                 title:
                   type: string
                   example: "Pelatihan Literasi Digital UMKM Desa"
-                location:
-                  type: string
-                  example: "Depok, Jawa Barat"
                 year:
                   type: integer
                   example: 2026
-                role:
-                  type: string
-                  example: "Pemateri Utama"
                 description:
                   type: string
                   example: "Pendampingan pencatatan keuangan digital untuk 30 pelaku UMKM."
                 evidence:
-                  type: string
-                  format: binary
-                  description: Opsional - surat tugas / sertifikat pengabdian (PDF/JPG/PNG, maksimal 5MB)
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Opsional - surat tugas / sertifikat pengabdian (PDF/JPG/PNG/WEBP, maksimal 5 file @ 5MB)
       responses:
         '201':
           description: Data pengabdian masyarakat berhasil ditambahkan
@@ -1721,7 +1751,7 @@ paths:
                     example: true
                   message:
                     type: string
-                    example: "Community service added!"
+                    example: "Community service created!"
                   data:
                     $ref: '#/components/schemas/CommunityServiceItem'
         '400':
@@ -1737,8 +1767,8 @@ paths:
                     success: false
                     message: "Validation Error"
                     errors:
-                      - field: "location"
-                        message: "Location is required"
+                      - field: "title"
+                        message: "Title is required"
         '401':
           description: Unauthorized
           content:
@@ -1792,17 +1822,22 @@ paths:
               properties:
                 title:
                   type: string
-                location:
-                  type: string
                 year:
                   type: integer
-                role:
-                  type: string
                 description:
                   type: string
+                remove_evidence_urls:
+                  type: array
+                  items:
+                    type: string
+                  description: Opsional - daftar URL file bukti lama yang ingin dihapus
                 evidence:
-                  type: string
-                  format: binary
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                  description: Opsional - file bukti tambahan (maksimal total 5 file)
       responses:
         '200':
           description: Data pengabdian masyarakat berhasil diperbarui
@@ -1879,7 +1914,7 @@ paths:
 
     delete:
       tags: [Student Community Services]
-      summary: Hapus data riwayat pengabdian masyarakat
+      summary: Hapus data riwayat pengabdian masyarakat beserta seluruh file buktinya
       security:
         - bearerAuth: []
       parameters:
@@ -2501,6 +2536,7 @@ components:
                 enum: [academic, non_academic]
               level:
                 type: string
+                nullable: true
                 example: Nasional
               organizer:
                 type: string
@@ -2508,9 +2544,11 @@ components:
               year:
                 type: integer
                 example: 2026
-              evidence_url:
-                type: string
-                example: /uploads/achievements/9b1deb4d-3b7d.pdf
+              evidence_urls:
+                type: array
+                items:
+                  type: string
+                example: ["/uploads/achievements/9b1deb4d-3b7d.pdf"]
         organizations:
           type: array
           items:
@@ -2531,9 +2569,11 @@ components:
               description:
                 type: string
                 nullable: true
-              evidence_url:
-                type: string
-                nullable: true
+              evidence_urls:
+                type: array
+                items:
+                  type: string
+                example: []
         trainings:
           type: array
           items:
@@ -2551,9 +2591,11 @@ components:
               year:
                 type: integer
                 example: 2026
-              evidence_url:
-                type: string
-                nullable: true
+              evidence_urls:
+                type: array
+                items:
+                  type: string
+                example: []
         community_services:
           type: array
           items:
@@ -2565,18 +2607,17 @@ components:
               title:
                 type: string
                 example: Pelatihan Literasi Digital UMKM Desa
-              location:
-                type: string
-                example: Depok, Jawa Barat
               year:
                 type: integer
                 example: 2026
-              role:
-                type: string
-                example: Pemateri Utama
-              evidence_url:
+              description:
                 type: string
                 nullable: true
+              evidence_urls:
+                type: array
+                items:
+                  type: string
+                example: []
 
     StudentProfileDetail:
       type: object
@@ -2748,6 +2789,7 @@ components:
           example: "academic"
         level:
           type: string
+          nullable: true
           example: "Nasional"
         organizer:
           type: string
@@ -2755,13 +2797,14 @@ components:
         year:
           type: integer
           example: 2026
-        description:
+        rank_obtained:
           type: string
-          nullable: true
-          example: "Meraih juara 1 kategori pengembangan sistem cerdas."
-        evidence_url:
-          type: string
-          example: "/uploads/achievements/9b1deb4d-3b7d.pdf"
+          example: "Juara 1"
+        evidence_urls:
+          type: array
+          items:
+            type: string
+          example: ["/uploads/achievements/9b1deb4d-3b7d.pdf"]
         status:
           type: string
           enum: [pending, verified, rejected]
@@ -2798,10 +2841,11 @@ components:
           type: string
           nullable: true
           example: "Mengkoordinasikan program kerja pengembangan perangkat lunak dan bootcamp."
-        evidence_url:
-          type: string
-          nullable: true
-          example: "/uploads/organizations/4c2deb4d-1a2b.pdf"
+        evidence_urls:
+          type: array
+          items:
+            type: string
+          example: ["/uploads/organizations/4c2deb4d-1a2b.pdf"]
         created_at:
           type: string
           format: date-time
@@ -2826,14 +2870,11 @@ components:
         year:
           type: integer
           example: 2026
-        description:
-          type: string
-          nullable: true
-          example: "Pelatihan intensif arsitektur cloud dan deployment kontainer."
-        evidence_url:
-          type: string
-          nullable: true
-          example: "/uploads/trainings/7d1deb4d-8c9d.pdf"
+        evidence_urls:
+          type: array
+          items:
+            type: string
+          example: ["/uploads/trainings/7d1deb4d-8c9d.pdf"]
         created_at:
           type: string
           format: date-time
@@ -2852,23 +2893,18 @@ components:
         title:
           type: string
           example: "Pelatihan Literasi Digital UMKM Desa"
-        location:
-          type: string
-          example: "Depok, Jawa Barat"
         year:
           type: integer
           example: 2026
-        role:
-          type: string
-          example: "Pemateri Utama"
         description:
           type: string
           nullable: true
           example: "Pendampingan pencatatan keuangan digital untuk 30 pelaku UMKM."
-        evidence_url:
-          type: string
-          nullable: true
-          example: "/uploads/community-services/1e4deb4d-5f6a.pdf"
+        evidence_urls:
+          type: array
+          items:
+            type: string
+          example: ["/uploads/community-services/1e4deb4d-5f6a.pdf"]
         created_at:
           type: string
           format: date-time
@@ -2946,6 +2982,7 @@ components:
           example: "academic"
         level:
           type: string
+          nullable: true
           example: "Nasional"
         organizer:
           type: string
@@ -2953,13 +2990,18 @@ components:
         year:
           type: integer
           example: 2026
+        rank_obtained:
+          type: string
+          example: "Juara 1"
         description:
           type: string
           nullable: true
-          example: "Meraih juara 1 kategori pengembangan sistem cerdas."
-        evidence_url:
-          type: string
-          example: "/uploads/achievements/9b1deb4d-3b7d.pdf"
+          example: null
+        evidence_urls:
+          type: array
+          items:
+            type: string
+          example: ["/uploads/achievements/9b1deb4d-3b7d.pdf"]
         status:
           type: string
           enum: [pending, verified, rejected]

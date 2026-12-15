@@ -24,14 +24,14 @@ router.use(requireAuth, authorize("student"));
 router.get("/", validate({ query: paginationQuerySchema }), listCommunityServices);
 router.post(
   "/",
-  uploadEvidence.single("evidence"),
+  uploadEvidence.array("evidence", 5),
   validate({ body: createCommunityServiceSchema }),
   createCommunityService,
 );
 router.patch(
   "/:id",
   validate({ params: uuidParamSchema }),
-  uploadEvidence.single("evidence"),
+  uploadEvidence.array("evidence", 5),
   validate({ body: updateCommunityServiceSchema }),
   updateCommunityService,
 );

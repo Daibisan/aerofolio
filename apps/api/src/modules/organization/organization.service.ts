@@ -14,7 +14,7 @@ const formatOrganization = (item: {
   position: string;
   membership_period: string;
   description: string | null;
-  evidence_url: string | null;
+  evidence_urls: string[];
   created_at: Date;
   updated_at: Date;
 }) => ({
@@ -23,7 +23,7 @@ const formatOrganization = (item: {
   role: item.position,
   period: item.membership_period,
   description: item.description,
-  evidence_url: item.evidence_url,
+  evidence_urls: item.evidence_urls,
   created_at: item.created_at,
   updated_at: item.updated_at,
 });
@@ -63,9 +63,9 @@ const listOrganizations = async (
 const createOrganization = async (
   studentProfileId: string,
   input: CreateOrganizationInput,
-  filename?: string,
+  filenames: string[] = [],
 ) => {
-  const evidenceUrl = filename ? `/uploads/organizations/${filename}` : null;
+  const evidenceUrls = filenames.map((name) => `/uploads/organizations/${name}`);
 
   const created = await prisma.studentOrganization.create({
     data: {
@@ -74,7 +74,7 @@ const createOrganization = async (
       position: input.role,
       membership_period: input.period,
       description: input.description ?? null,
-      evidence_url: evidenceUrl,
+      evidence_urls: evidenceUrls,
     },
   });
 
@@ -85,27 +85,40 @@ const updateOrganization = async (
   studentProfileId: string,
   id: string,
   input: UpdateOrganizationInput,
-  filename?: string,
+  newFilenames: string[] = [],
 ) => {
-  const newEvidenceUrl = filename ? `/uploads/organizations/${filename}` : undefined;
+  const newEvidenceUrls = newFilenames.map(
+    (name) => `/uploads/organizations/${name}`,
+  );
 
   const existing = await prisma.studentOrganization.findUnique({
     where: { id },
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
   if (!existing) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Organization not found", 404);
   }
 
   if (existing.student_profile_id !== studentProfileId) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Forbidden", 403);
+  }
+
+  const removeSet = new Set(input.remove_evidence_urls ?? []);
+  const keptUrls = existing.evidence_urls.filter((url) => !removeSet.has(url));
+  const finalEvidenceUrls = [...keptUrls, ...newEvidenceUrls];
+
+  if (finalEvidenceUrls.length > 5) {
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
+    throw new AppError("Validation Error", 400, [
+      { field: "evidence", message: "Maximum 5 evidence files allowed" },
+    ]);
   }
 
   const updated = await prisma.studentOrganization.update({
@@ -115,12 +128,13 @@ const updateOrganization = async (
       ...(input.role !== undefined ? { position: input.role } : {}),
       ...(input.period !== undefined ? { membership_period: input.period } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(newEvidenceUrl !== undefined ? { evidence_url: newEvidenceUrl } : {}),
+      evidence_urls: finalEvidenceUrls,
     },
   });
 
-  if (newEvidenceUrl && existing.evidence_url) {
-    await deleteLocalFile(existing.evidence_url);
+  const removedUrls = existing.evidence_urls.filter((url) => removeSet.has(url));
+  if (removedUrls.length > 0) {
+    await Promise.all(removedUrls.map((url) => deleteLocalFile(url)));
   }
 
   return formatOrganization(updated);
@@ -132,7 +146,7 @@ const deleteOrganization = async (studentProfileId: string, id: string) => {
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
@@ -145,7 +159,7 @@ const deleteOrganization = async (studentProfileId: string, id: string) => {
   }
 
   await prisma.studentOrganization.delete({ where: { id } });
-  await deleteLocalFile(existing.evidence_url);
+  await Promise.all(existing.evidence_urls.map((url) => deleteLocalFile(url)));
 };
 
 export const organizationService = {
