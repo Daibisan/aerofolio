@@ -46,7 +46,7 @@ export function DirectorySection() {
   return (
     <section
       id="explore-portfolios"
-      className="min-h-screen max-w-7xl mx-auto px-4 sm:px-6 pt-[96px] pb-16 flex flex-col justify-start space-y-5"
+      className="min-h-screen max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-16 flex flex-col justify-start space-y-5"
     >
       <div className="directory-hero-glass p-6 md:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">

@@ -94,7 +94,7 @@ export function AdminShell() {
         </div>
       </div>
 
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-22 lg:pt-24 pb-12">
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-12">
         <Outlet />
       </main>
 
