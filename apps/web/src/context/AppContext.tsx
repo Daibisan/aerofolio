@@ -3,6 +3,7 @@ import {
   useContext,
   useState,
   useCallback,
+  useEffect,
   useRef,
   type ReactNode,
 } from 'react';
@@ -31,6 +32,22 @@ import {
   adminActivityLogs as seedLogs,
 } from '../data/seedData';
 import { syncProfileWithPortfolios } from '../utils/portfolioHelpers';
+import {
+  getAuthToken,
+  getStoredUser,
+  setAuthSession,
+  clearAuthSession,
+  authApi,
+  portfolioApi,
+  studentApi,
+  adminApi,
+  mapPublicCardFromApi,
+  mapStudentProfileFromApi,
+  mapAchievementFromApi,
+  mapOrganizationFromApi,
+  mapTrainingFromApi,
+  mapCommunityFromApi,
+} from '../services/api';
 
 export interface QrModalData {
   url: string;
@@ -55,6 +72,14 @@ interface AppContextValue {
   authModalMode: 'login' | 'register';
   openAuthModal: (mode?: 'login' | 'register') => void;
   closeAuthModal: () => void;
+  loginUser: (email: string, password: string) => Promise<void>;
+  registerUser: (payload: {
+    email: string;
+    password: string;
+    full_name: string;
+    nim: string;
+    major: string;
+  }) => Promise<void>;
   enterRoleWorkspace: (role: Exclude<UserRole, null>) => void;
   logoutSession: () => void;
   returnToLandingPage: () => void;
@@ -63,6 +88,9 @@ interface AppContextValue {
   openPortfolioPage: (nim: string) => void;
   closePortfolioPage: () => void;
   portfolios: StudentPortfolio[];
+  refreshPortfolios: () => Promise<void>;
+  refreshStudentData: () => Promise<void>;
+  refreshAdminData: () => Promise<void>;
   studentProfile: StudentProfileState;
   updateStudentProfile: (
     updater: (prev: StudentProfileState) => StudentProfileState,
@@ -91,8 +119,6 @@ interface AppContextValue {
   copyPortfolioLink: (url: string) => void;
 }
 
-const ROLE_STORAGE_KEY = 'aerofolio_demo_role';
-
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -101,8 +127,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [currentLang, setCurrentLang] = useState<Language>('id');
   const [currentRole, setCurrentRole] = useState<UserRole>(() => {
-    const saved = sessionStorage.getItem(ROLE_STORAGE_KEY);
-    return saved === 'student' || saved === 'admin' ? saved : null;
+    const token = getAuthToken();
+    const user = getStoredUser();
+    return token && user ? user.role : null;
   });
 
   const activeShell: ActiveShell = location.pathname.startsWith('/student')
@@ -142,22 +169,102 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | undefined>(undefined);
 
-  const updateRole = (role: UserRole) => {
-    setCurrentRole(role);
-    if (role) {
-      sessionStorage.setItem(ROLE_STORAGE_KEY, role);
-    } else {
-      sessionStorage.removeItem(ROLE_STORAGE_KEY);
-    }
-  };
-
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
-    }, 3200);
+    }, 3400);
   }, []);
+
+  const refreshPortfolios = useCallback(async () => {
+    try {
+      const res = await portfolioApi.listPublic({ page: 1, limit: 50 });
+      setPortfolios(res.data.map(mapPublicCardFromApi));
+    } catch {
+      // Tetap pertahankan state saat ini jika server belum aktif
+    }
+  }, []);
+
+  const refreshStudentData = useCallback(async () => {
+    if (!getAuthToken()) return;
+    try {
+      const [profRes, achRes, orgRes, trnRes, comRes] = await Promise.all([
+        studentApi.getProfile(),
+        studentApi.listAchievements(),
+        studentApi.listOrganizations(),
+        studentApi.listTrainings(),
+        studentApi.listCommunityServices(),
+      ]);
+
+      const mappedProfile = mapStudentProfileFromApi(profRes.data);
+      setStudentProfile(mappedProfile);
+
+      const ownerMeta = {
+        name: mappedProfile.name,
+        nim: mappedProfile.nim,
+        prodi: mappedProfile.prodi,
+      };
+      setAchievements(
+        achRes.data.map((a) => mapAchievementFromApi(a, ownerMeta))
+      );
+      setOrganizations(orgRes.data.map(mapOrganizationFromApi));
+      setTrainings(trnRes.data.map(mapTrainingFromApi));
+      setCommunityServices(comRes.data.map(mapCommunityFromApi));
+    } catch (err) {
+      if (
+        err &&
+        typeof err === 'object' &&
+        'status' in err &&
+        (err as { status: number }).status === 401
+      ) {
+        clearAuthSession();
+        setCurrentRole(null);
+      }
+    }
+  }, []);
+
+  const refreshAdminData = useCallback(async () => {
+    if (!getAuthToken()) return;
+    try {
+      const [pendingRes, verifiedRes, rejectedRes] = await Promise.all([
+        adminApi.listAchievementsByStatus('pending'),
+        adminApi.listAchievementsByStatus('verified'),
+        adminApi.listAchievementsByStatus('rejected'),
+      ]);
+
+      const combined = [
+        ...pendingRes.data,
+        ...verifiedRes.data,
+        ...rejectedRes.data,
+      ].map((item) => mapAchievementFromApi(item));
+
+      setAchievements(combined);
+    } catch (err) {
+      if (
+        err &&
+        typeof err === 'object' &&
+        'status' in err &&
+        (err as { status: number }).status === 401
+      ) {
+        clearAuthSession();
+        setCurrentRole(null);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshPortfolios();
+    const token = getAuthToken();
+    const user = getStoredUser();
+    if (token && user) {
+      if (user.role === 'student') {
+        refreshStudentData();
+      } else if (user.role === 'admin') {
+        refreshAdminData();
+      }
+    }
+  }, [refreshPortfolios, refreshStudentData, refreshAdminData]);
 
   const copyPortfolioLink = useCallback(
     (url: string) => {
@@ -211,14 +318,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const closeAuthModal = () => setAuthModalOpen(false);
 
+  const loginUser = async (email: string, password: string) => {
+    const res = await authApi.login({ email, password });
+    const { token, user } = res.data;
+    setAuthSession(token, user);
+    setCurrentRole(user.role);
+    closeAuthModal();
+
+    if (user.role === 'student') {
+      await refreshStudentData();
+      navigate('/student/dashboard');
+    } else {
+      await refreshAdminData();
+      navigate('/admin/dashboard');
+    }
+    window.scrollTo(0, 0);
+  };
+
+  const registerUser = async (payload: {
+    email: string;
+    password: string;
+    full_name: string;
+    nim: string;
+    major: string;
+  }) => {
+    const res = await authApi.register(payload);
+    const { token, user } = res.data;
+    setAuthSession(token, user);
+    setCurrentRole(user.role);
+    closeAuthModal();
+    await refreshStudentData();
+    navigate('/student/dashboard');
+    window.scrollTo(0, 0);
+  };
+
   const enterRoleWorkspace = (role: Exclude<UserRole, null>) => {
-    updateRole(role);
+    setCurrentRole(role);
     navigate(role === 'student' ? '/student/dashboard' : '/admin/dashboard');
     window.scrollTo(0, 0);
   };
 
   const logoutSession = () => {
-    updateRole(null);
+    clearAuthSession();
+    setCurrentRole(null);
     navigate('/');
     window.scrollTo(0, 0);
     showToast(
@@ -301,6 +443,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         authModalMode,
         openAuthModal,
         closeAuthModal,
+        loginUser,
+        registerUser,
         enterRoleWorkspace,
         logoutSession,
         returnToLandingPage,
@@ -309,6 +453,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         openPortfolioPage,
         closePortfolioPage,
         portfolios,
+        refreshPortfolios,
+        refreshStudentData,
+        refreshAdminData,
         studentProfile,
         updateStudentProfile,
         achievements,
