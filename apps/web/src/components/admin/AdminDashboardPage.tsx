@@ -212,54 +212,8 @@ export function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Grafik Kategori & Tren Tahunan */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-5 card-aero-sub p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#B8DFF2]">
-            <div>
-              <h2 className="text-lg font-semibold text-[#0B253A]">
-                {tr(currentLang, 'admChartCatTitle')}
-              </h2>
-              <p className="text-xs text-[#3E5C76]">
-                {tr(currentLang, 'admChartCatSub')}
-              </p>
-            </div>
-            <span className="badge-aqua text-xs">
-              {tr(currentLang, 'admChartCatBadge', 2)}
-            </span>
-          </div>
-
-          <div className="space-y-3 pt-1">
-            {[
-              {
-                label: formatCategoryLabel('Akademik', currentLang),
-                count: stats.academicCount,
-              },
-              {
-                label: formatCategoryLabel('Non-akademik', currentLang),
-                count: stats.nonAcademicCount,
-              },
-            ].map((bar) => (
-              <div key={bar.label} className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-[#0B253A]">{bar.label}</span>
-                  <span className="text-[#005EA8]">
-                    {bar.count} {tr(currentLang, 'achCountUnit')}
-                  </span>
-                </div>
-                <div className="h-3 w-full rounded-full bg-[#D8F3FF]/90 border border-[#B8DFF2] overflow-hidden p-0.5">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#2795E8] via-[#0098B8] to-[#32B34D] transition-all duration-500"
-                    style={{
-                      width: `${Math.round((bar.count / maxCat) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
+      {/* Tren Tahunan (Kiri) & Sebaran Kategori (Kanan) — tinggi sesuai konten */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-7 card-aero-sub p-6 flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#B8DFF2]">
             <div>
@@ -313,6 +267,52 @@ export function AdminDashboardPage() {
                   .join(', ')
               : '-'}
             .
+          </div>
+        </section>
+
+        <section className="lg:col-span-5 card-aero-sub p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#B8DFF2]">
+            <div>
+              <h2 className="text-lg font-semibold text-[#0B253A]">
+                {tr(currentLang, 'admChartCatTitle')}
+              </h2>
+              <p className="text-xs text-[#3E5C76]">
+                {tr(currentLang, 'admChartCatSub')}
+              </p>
+            </div>
+            <span className="badge-aqua text-xs">
+              {tr(currentLang, 'admChartCatBadge', 2)}
+            </span>
+          </div>
+
+          <div className="space-y-3 pt-1">
+            {[
+              {
+                label: formatCategoryLabel('Akademik', currentLang),
+                count: stats.academicCount,
+              },
+              {
+                label: formatCategoryLabel('Non-akademik', currentLang),
+                count: stats.nonAcademicCount,
+              },
+            ].map((bar) => (
+              <div key={bar.label} className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-[#0B253A]">{bar.label}</span>
+                  <span className="text-[#005EA8]">
+                    {bar.count} {tr(currentLang, 'achCountUnit')}
+                  </span>
+                </div>
+                <div className="h-3 w-full rounded-full bg-[#D8F3FF]/90 border border-[#B8DFF2] overflow-hidden p-0.5">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#2795E8] via-[#0098B8] to-[#32B34D] transition-all duration-500"
+                    style={{
+                      width: `${Math.round((bar.count / maxCat) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       </div>
