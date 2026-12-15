@@ -38,7 +38,7 @@ describe("GET /api/students/me/dashboard", () => {
           organizer: "Org",
           year: 2026,
           rank_obtained: "1",
-          evidence_url: "/uploads/achievements/1.pdf",
+          evidence_urls: ["/uploads/achievements/1.pdf"],
           status: "verified",
         },
         {
@@ -48,7 +48,7 @@ describe("GET /api/students/me/dashboard", () => {
           organizer: "Org",
           year: 2026,
           rank_obtained: "2",
-          evidence_url: "/uploads/achievements/2.pdf",
+          evidence_urls: ["/uploads/achievements/2.pdf"],
           status: "pending",
         },
         {
@@ -58,7 +58,7 @@ describe("GET /api/students/me/dashboard", () => {
           organizer: "Org",
           year: 2026,
           rank_obtained: "3",
-          evidence_url: "/uploads/achievements/3.pdf",
+          evidence_urls: ["/uploads/achievements/3.pdf"],
           status: "rejected",
           rejection_reason: "Blur",
         },

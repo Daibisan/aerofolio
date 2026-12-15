@@ -106,7 +106,7 @@ describe("PATCH /api/students/me/avatar", () => {
 });
 
 describe("DELETE /api/students/me/avatar", () => {
-  it("200: deletes avatar from disk and reverts public portfolio to private", async () => {
+  it("200: deletes avatar from disk and keeps public portfolio visibility intact", async () => {
     const { token } = await registerStudent();
 
     // 1. Upload avatar
@@ -143,10 +143,15 @@ describe("DELETE /api/students/me/avatar", () => {
     expect(deleteRes.body.success).toBe(true);
     expect(deleteRes.body.message).toBe("Avatar deleted!");
     expect(deleteRes.body.data.avatar_url).toBeNull();
-    expect(deleteRes.body.data.portfolio_visibility).toBe("private");
 
-    // 4. Verify file is deleted from disk
+    // 4. Verify file is deleted from disk and visibility remains public
     await expect(fs.access(diskPath)).rejects.toThrow();
+
+    const profileRes = await request(app)
+      .get("/api/students/me")
+      .set("Authorization", `Bearer ${token}`);
+    expect(profileRes.body.data.avatar_url).toBeNull();
+    expect(profileRes.body.data.portfolio_visibility).toBe("public");
   });
 
   it("401 & 403: rejects unauthenticated and non-student requests", async () => {

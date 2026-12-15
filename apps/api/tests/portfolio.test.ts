@@ -64,7 +64,7 @@ describe("Public Portfolio Endpoints (/api/portfolios)", () => {
             organizer: "Kemendikbud",
             year: 2026,
             rank_obtained: "Juara 1",
-            evidence_url: "/uploads/achievements/a1.pdf",
+            evidence_urls: ["/uploads/achievements/a1.pdf"],
             status: "verified",
           },
           {
@@ -74,7 +74,7 @@ describe("Public Portfolio Endpoints (/api/portfolios)", () => {
             organizer: "BEM",
             year: 2026,
             rank_obtained: "Finalis",
-            evidence_url: "/uploads/achievements/a2.pdf",
+            evidence_urls: ["/uploads/achievements/a2.pdf"],
             status: "pending",
           },
         ],
@@ -159,7 +159,7 @@ describe("Public Portfolio Endpoints (/api/portfolios)", () => {
             organizer: "Kemendikbud",
             year: 2026,
             rank_obtained: "Juara 1",
-            evidence_url: "/uploads/achievements/v.pdf",
+            evidence_urls: ["/uploads/achievements/v.pdf"],
             status: "verified",
           },
           {
@@ -169,7 +169,7 @@ describe("Public Portfolio Endpoints (/api/portfolios)", () => {
             organizer: "BEM",
             year: 2026,
             rank_obtained: "Peserta",
-            evidence_url: "/uploads/achievements/r.pdf",
+            evidence_urls: ["/uploads/achievements/r.pdf"],
             status: "rejected",
             rejection_reason: "Blur",
           },
@@ -183,6 +183,9 @@ describe("Public Portfolio Endpoints (/api/portfolios)", () => {
       expect(response.body.data.contact_email).toBe(student.email);
       expect(response.body.data.achievements).toHaveLength(1);
       expect(response.body.data.achievements[0].title).toBe("Verified Achievement");
+      expect(response.body.data.achievements[0].evidence_urls).toEqual([
+        "/uploads/achievements/v.pdf",
+      ]);
     });
 
     it("200: prefers personal_email over campus email when set", async () => {
