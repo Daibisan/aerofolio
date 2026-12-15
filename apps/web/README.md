@@ -31,7 +31,7 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 
 ### Stage 5: Standalone Portfolio, Student Portal, Admin Portal & Root Orchestration
 - `src/components/portfolio/PortfolioShell.tsx`: Standalone public digital CV view with verified achievements, organizations, trainings, community service, QR code, and print/PDF export.
-- `src/components/student/`: Complete Student Portal (`StudentShell`, `StudentDashboardPage`, `StudentAchievementsPage`, `StudentOrganizationsPage`, `StudentTrainingsPage`, `StudentCommunityPage`, `StudentProfilePage`) with full CRUD, photo upload, and public visibility toggle.
+- `src/components/student/`: Complete Student Portal (`StudentShell`, `StudentDashboardPage`, `StudentAchievementsPage`, `StudentOrganizationsPage`, `StudentTrainingsPage`, `StudentCommunityPage`, `StudentProfilePage`) with full CRUD, photo upload/deletion, and public visibility toggle.
 - `src/components/admin/`: Campus Verifier Portal (`AdminShell`, `AdminDashboardPage`, `AdminVerificationsPage`) with analytics overview, document inspection, approve/reject workflows, and CSV export.
 - `src/App.tsx`: Top-level shell router wrapped in `AppProvider` with global modals and toast feedback.
 
@@ -53,7 +53,7 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 - **Typed API Service & Domain Adapters (`src/services/api.ts`):** Implemented centralized fetch client with automatic JWT `Authorization: Bearer` injection, structured Zod error extraction, and bidirectional mappers aligning backend enums/schemas with UI state.
 - **Real Authentication & Session Persistence:** Connected `LoginForm`, `RegisterForm`, and `AppContext` to `POST /api/auth/login` and `POST /api/auth/register` with `localStorage` token persistence and automatic hydration of student/admin workspace data.
 - **Public Portfolios & Live Asset Previews:** Connected directory listings (`GET /api/portfolios`), student portfolio views (`GET /api/portfolios/:nim`), and `DocumentPreviewModal` to render live PDF and image assets served from `/uploads/...`.
-- **Student Portal & Admin Verification Workflows:** Wired student profile updates, avatar uploads, portfolio visibility toggles, and `multipart/form-data` CRUD for achievements, organizations, trainings, and community services, alongside admin analytics (`GET /api/admin/dashboard`) and verification actions (`verify`/`reject`).
+- **Student Portal & Admin Verification Workflows:** Wired student profile updates, avatar uploads (`PATCH /api/students/me/avatar`), avatar deletion (`DELETE /api/students/me/avatar`) with automatic 6-palette Frutiger Aero glossy initials orb fallback and unrestricted public portfolio visibility, plus `multipart/form-data` CRUD for achievements, organizations, trainings, and community services, alongside admin analytics (`GET /api/admin/dashboard`) and verification actions (`verify`/`reject`).
 
 ## Commands (Run from Monorepo Root)
 

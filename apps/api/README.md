@@ -25,15 +25,15 @@ REST API for **AeroFolio** — Portofolio & Prestasi Digital Mahasiswa (Fakultas
 - **Static Assets (`GET /uploads/:folder/:filename`)**: Serves public uploaded files from local storage before auth middlewares, returning `404` JSON when not found.
 - **Auth (`POST /api/auth/register`, `POST /api/auth/login`)**: Atomic student registration (`users` + `student_profiles` in `prisma.$transaction`) with `409` duplicate email/NIM handling, and JWT login for students and admins.
 - **Public Portfolio (`GET /api/portfolios`, `GET /api/portfolios/:nim`)**: Paginated public portfolio explorer (`search`, `major`) and detail view with `contact_email` fallback (`personal_email ?? users.email`) and `verified`-only achievements.
-- **Student Dashboard & Profile (`GET /api/students/me/dashboard`, `GET /api/students/me`, `PATCH /api/students/me`, `PATCH /api/students/me/avatar`)**: Student-only aggregated dashboard stats + 5 recent submissions, profile retrieval, partial biodata update with public visibility guard & auto-revert, and local avatar upload (`JPG/PNG <= 2MB`) with old file cleanup.
+- **Student Dashboard & Profile (`GET /api/students/me/dashboard`, `GET /api/students/me`, `PATCH /api/students/me`, `PATCH /api/students/me/avatar`, `DELETE /api/students/me/avatar`)**: Student-only aggregated dashboard stats + 5 recent submissions, profile retrieval, partial biodata update with public visibility guard & auto-revert, local avatar upload (`JPG/PNG <= 2MB`) with old file cleanup, and avatar deletion from disk with automatic reversion of `portfolio_visibility` to `private`.
 - **Student Portfolio Items CRUD (`/api/students/me/achievements`, `/api/students/me/organizations`, `/api/students/me/trainings`, `/api/students/me/community-services`)**: Full `GET`/`POST`/`PATCH`/`DELETE` with ownership checks (`403`), achievement resubmit-to-`pending` on `PATCH`, and automatic local file cleanup on replace/delete.
 - **Admin Dashboard & Verification (`GET /api/admin/dashboard`, `GET /api/admin/achievements`, `PATCH /api/admin/achievements/:id/verify`, `PATCH /api/admin/achievements/:id/reject`)**: Admin-only aggregated analytics (summary metrics, category distribution, annual trend, top majors), paginated verification queue filtering (`status`, `category`, `major`), achievement approval (`pending` $\rightarrow$ `verified`), and rejection with mandatory `rejection_reason`.
 
 ### 5. Automated Testing (`tests/`)
-- Vitest + Supertest integration test suite (`vitest.config.ts`, `tests/setup.ts`, `tests/test.util.ts`, `tests/test.config.ts`) covering all 29 endpoints across happy paths (`200`, `201`) and edge cases (`400`, `401`, `403`, `404`, `409`), including local file upload & cleanup assertions:
+- Vitest + Supertest integration test suite (`vitest.config.ts`, `tests/setup.ts`, `tests/test.util.ts`, `tests/test.config.ts`) covering all 30 endpoints across happy paths (`200`, `201`) and edge cases (`400`, `401`, `403`, `404`, `409`), including local file upload & cleanup assertions:
   - Infrastructure & Health (`health.test.ts`)
   - Auth & Public Portfolios (`auth.test.ts`, `portfolio.test.ts`)
-  - Student Dashboard & Profile (`student.test.ts`)
+  - Student Dashboard, Profile & Avatar (`student.test.ts`, `student-avatar.test.ts`)
   - Student Portfolio Items CRUD (`achievement.test.ts`, `organization.test.ts`, `training.test.ts`, `community-service.test.ts`)
   - Admin Dashboard & Achievement Verification (`admin.test.ts`)
 
