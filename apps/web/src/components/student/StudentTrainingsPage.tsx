@@ -5,6 +5,8 @@ import { tr } from '../../i18n/dictionary';
 import { studentApi, ApiError } from '../../services/api';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
+const ITEMS_PER_PAGE = 4;
+
 export function StudentTrainingsPage() {
   const {
     currentLang,
@@ -14,6 +16,7 @@ export function StudentTrainingsPage() {
     showToast,
   } = useApp();
 
+  const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -21,6 +24,13 @@ export function StudentTrainingsPage() {
   const [year, setYear] = useState('2026');
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  const totalPages = Math.max(1, Math.ceil(trainings.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageItems = trainings.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
 
   const openModal = (item?: TrainingItem) => {
     if (item) {
@@ -114,7 +124,7 @@ export function StudentTrainingsPage() {
               : 'No training or seminar records added yet.'}
           </div>
         ) : (
-          trainings.map((t) => (
+          pageItems.map((t) => (
             <article
               key={t.id}
               className="card-aero-sub card-aero-hover p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -159,6 +169,30 @@ export function StudentTrainingsPage() {
           ))
         )}
       </section>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            disabled={safePage === 1}
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'prev')}
+          </button>
+          <span className="px-3 text-xs font-semibold text-[#0B253A]">
+            {tr(currentLang, 'pageOf', safePage, totalPages)}
+          </span>
+          <button
+            type="button"
+            disabled={safePage === totalPages}
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'next')}
+          </button>
+        </div>
+      )}
 
       <WorkspaceModal
         isOpen={modalOpen}
