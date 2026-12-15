@@ -9,6 +9,7 @@ import type {
     TrainingItem,
     CommunityServiceItem,
 } from "../types/aerofolio";
+import { ORB_GRADIENTS, pickOrbGradient } from "../components/common/AvatarOrb";
 
 const TOKEN_KEY = "aerofolio_token";
 const USER_KEY = "aerofolio_user";
@@ -123,29 +124,22 @@ export function mapCategoryToApi(
     return category === "Non-akademik" ? "non_academic" : "academic";
 }
 
-const ORB_GRADIENTS = [
-    "linear-gradient(135deg, #38BDF8 0%, #005EA8 100%)",
-    "linear-gradient(135deg, #34D399 0%, #007791 100%)",
-    "linear-gradient(135deg, #22D3EE 0%, #0284C7 100%)",
-    "linear-gradient(135deg, #60A5FA 0%, #1D4ED8 100%)",
-];
+export function mapPublicCardFromApi(
+    raw: {
+        full_name: string;
+        nim: string;
+        major: string;
+        avatar_url: string | null;
+        bio: string | null;
+        verified_achievements_count: number;
+    },
+    index?: number,
+): StudentPortfolio {
+    const gradient =
+        index !== undefined
+            ? ORB_GRADIENTS[index % ORB_GRADIENTS.length]
+            : pickOrbGradient(`${raw.nim}-${raw.full_name}`);
 
-function pickOrbGradient(seed: string): string {
-    let hash = 0;
-    for (let i = 0; i < seed.length; i++) {
-        hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-    }
-    return ORB_GRADIENTS[Math.abs(hash) % ORB_GRADIENTS.length];
-}
-
-export function mapPublicCardFromApi(raw: {
-    full_name: string;
-    nim: string;
-    major: string;
-    avatar_url: string | null;
-    bio: string | null;
-    verified_achievements_count: number;
-}): StudentPortfolio {
     return {
         name: raw.full_name,
         nim: raw.nim,
@@ -159,7 +153,7 @@ export function mapPublicCardFromApi(raw: {
         hasPhoto: Boolean(raw.avatar_url),
         photoUrl: raw.avatar_url || "",
         avatarSvg: "",
-        orbGradient: pickOrbGradient(raw.nim),
+        orbGradient: gradient,
     };
 }
 
