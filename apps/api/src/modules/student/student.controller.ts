@@ -63,3 +63,13 @@ export const updateAvatar = async (req: Request, res: Response) => {
     data,
   });
 };
+
+export const deleteAvatar = async (req: Request, res: Response) => {
+  const data = await studentService.deleteAvatar(getStudentProfileId(req));
+
+  res.status(200).json({
+    success: true,
+    message: "Avatar deleted!",
+    data,
+  });
+};
