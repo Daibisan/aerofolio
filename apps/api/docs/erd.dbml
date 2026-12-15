@@ -51,7 +51,7 @@ Table student_achievements {
   organizer varchar [not null]
   year integer [not null]
   rank_obtained varchar [not null]
-  evidence_url varchar [not null, note: 'URL atau path file sertif/dokumentasi/piagam']
+  evidence_urls varchar[] [not null, note: 'Daftar URL atau path file sertifikat/dokumentasi/piagam']
   status verification_status_enum [not null, default: 'pending']
   rejection_reason text [note: 'Opsional: alasan penolakan dari admin jika status rejected']
   created_at timestamp [default: `now()`]
@@ -65,7 +65,7 @@ Table student_organizations {
   position varchar [not null]
   membership_period varchar [not null]
   description text
-  evidence_url varchar [note: 'URL atau path file sertif/dokumentasi']
+  evidence_urls varchar[] [note: 'Daftar URL atau path file sertifikat/dokumentasi']
   created_at timestamp [default: `now()`]
   updated_at timestamp [default: `now()`]
 }
@@ -76,7 +76,7 @@ Table student_trainings {
   name varchar [not null]
   organizer varchar [not null]
   membership_period varchar [not null]
-  evidence_url varchar [not null, note: 'URL atau path file sertif']
+  evidence_urls varchar[] [note: 'Daftar URL atau path file sertifikat']
   created_at timestamp [default: `now()`]
   updated_at timestamp [default: `now()`]
 }
@@ -87,7 +87,7 @@ Table student_community_services {
   name varchar [not null, note: 'Nama kegiatan pengabdian masyarakat']
   event_date date [not null]
   description text
-  evidence_url varchar [not null, note: 'URL atau path file dokumentasi']
+  evidence_urls varchar[] [note: 'Daftar URL atau path file dokumentasi']
   created_at timestamp [default: `now()`]
   updated_at timestamp [default: `now()`]
 }
