@@ -1,64 +1,181 @@
 # AeroFolio Backend API (`apps/api`)
 
-REST API for **AeroFolio** — Portofolio & Prestasi Digital Mahasiswa (Fakultas Sains dan Teknologi), built with Express 5, TypeScript (strict), Prisma ORM, PostgreSQL, and Zod validation via `@aerofolio/shared`.
+REST API for **AeroFolio** — Portofolio & Prestasi Digital Mahasiswa (Fakultas Sains dan Teknologi), built with Express 5, TypeScript (strict), Prisma ORM, PostgreSQL 16, and Zod validation via `@aerofolio/shared`.
 
-## Implemented Features & Infrastructure
+---
 
-### 1. Shared Contract (`packages/shared` / `@aerofolio/shared`)
-- Pure TypeScript + Zod v4+ schemas for consistent validation and typing across `apps/api` and `apps/web`.
-- Common domain enums (`userRoleSchema`, `portfolioVisibilitySchema`, `achievementCategorySchema`, `verificationStatusSchema`, `uploadFolderSchema`).
-- Common request/response schemas (`uuidParamSchema`, `paginationQuerySchema`, `searchPaginationQuerySchema`, `paginationMetaSchema`, `errorResponseSchema`, `validationErrorResponseSchema`, `fieldErrorDetailSchema`) and `ApiResponse<T>` / `PaginatedApiResponse<T>` interfaces.
+## Prerequisites
 
-### 2. Database & Prisma (`prisma/schema.prisma`, `docker-compose.yml`)
-- Dockerized PostgreSQL 16 (`aerofolio-postgres` on port `5433`).
-- Full Prisma schema mapped from `docs/erd.dbml`: `users`, `student_profiles`, `student_achievements`, `student_organizations`, `student_trainings` (`activity_period String`), and `student_community_services` (`event_date String`), complete with PostgreSQL `String[]` array columns (`evidence_urls`) for multi-file attachments.
-- Admin account seeder (`prisma/seed.ts`) via `pnpm --filter api db:seed`.
+Ensure the following tools are installed on your machine before setting up the project:
 
-### 3. Express App, Middlewares & Utilities (`src/`)
-- **Environment Config (`src/config/env.ts`)**: Zod-validated environment configuration supporting `development`, `test`, and `production`.
-- **Security & Core (`src/app.ts`)**: `helmet` (cross-origin resource policy enabled for `/uploads`), `cors`, `express.json()`, `morgan` (dev), and Swagger UI (`/api-docs` serving `docs/openapi.yml` in non-production).
-- **Local File Storage (`src/middleware/upload.middleware.ts`, `src/utils/file.util.ts`)**: `multer` disk storage writing UUID filenames to `uploads/{folder}/` (supporting single avatar uploads and multi-file evidence arrays up to 5 files), public `/uploads` static serving before auth middlewares, and `deleteLocalFile()` cleanup helper.
-- **Auth & Validation Middlewares**: `requireAuth`, `authorize(...roles)`, `validate({ body, params, query })` (with automatic uploaded file cleanup on validation failure), `catchAll`, and `globalErrorHandler` (mapping `ZodError`, `AppError`, `MulterError` including file count/size limits, and Prisma `P2002`/`P2025`).
-- **Health Check (`GET /health`)**: Reports server uptime, timestamp, and PostgreSQL connection status & latency.
+- **Node.js** `v20+` (or `v22+` recommended)
+- **pnpm** `v9.15.0` (`corepack enable` or `npm install -g pnpm@9.15.0`)
+- **Docker** & **Docker Compose** (for running the local PostgreSQL 16 database)
 
-### 4. Implemented API Endpoints
-- **Static Assets (`GET /uploads/:folder/:filename`)**: Serves public uploaded files from local storage before auth middlewares, returning `404` JSON when not found.
-- **Auth (`POST /api/auth/register`, `POST /api/auth/login`)**: Atomic student registration (`users` + `student_profiles` in `prisma.$transaction`) with `409` duplicate email/NIM handling, and JWT login for students and admins.
-- **Public Portfolio (`GET /api/portfolios`, `GET /api/portfolios/:nim`)**: Paginated public portfolio explorer (`search`, `major`) and detail view with `contact_email` fallback (`personal_email ?? users.email`), `verified`-only achievements, and full activity histories (`period`, `activity_period`, `event_date`).
-- **Student Dashboard & Profile (`GET /api/students/me/dashboard`, `GET /api/students/me`, `PATCH /api/students/me`, `PATCH /api/students/me/avatar`, `DELETE /api/students/me/avatar`)**: Student-only aggregated dashboard stats + 5 recent submissions, profile retrieval, partial biodata update with public visibility guard (`bio` required; auto-reverts to `private` when `bio` is cleared), local avatar upload (`JPG/PNG <= 2MB`) with old file cleanup, and avatar deletion from disk (`avatar_url` set to `null`).
-- **Student Portfolio Items CRUD (`/api/students/me/achievements`, `/api/students/me/organizations`, `/api/students/me/trainings`, `/api/students/me/community-services`)**: Full `GET`/`POST`/`PATCH`/`DELETE` with ownership checks (`403`), string date-range period fields (`period` for organizations, `activity_period` for trainings, `event_date` for community services), multi-file evidence upload (`evidence_urls`, max 5 files per item; required for achievements, optional for other modules), partial file removal via `remove_evidence_urls` on `PATCH`, achievement resubmit-to-`pending` on `PATCH`, and automatic local file cleanup on removal/delete.
-- **Admin Dashboard & Verification (`GET /api/admin/dashboard`, `GET /api/admin/achievements`, `PATCH /api/admin/achievements/:id/verify`, `PATCH /api/admin/achievements/:id/reject`)**: Admin-only aggregated analytics (summary metrics, category distribution, annual trend, top majors), paginated verification queue filtering (`status`, `category`, `major`), achievement approval (`pending` $\rightarrow$ `verified`), and rejection with mandatory `rejection_reason`.
+---
 
-### 5. Multi-File Evidence & Storage Management
-- **Multi-File Portfolio Attachments (`evidence_urls`)**: Evidence storage across `student_achievements`, `student_organizations`, `student_trainings`, and `student_community_services` uses PostgreSQL array columns (`String[]`) allowing up to 5 files per record via `multer.array("evidence", 5)`.
-- **Selective Removal & Automatic Cleanup**: During `PATCH` updates, students can selectively delete existing files via `remove_evidence_urls` while keeping remaining files and appending new uploads. If schema validation fails, any newly uploaded files are automatically rolled back and removed from disk.
+## Getting Started (From Fresh Clone)
 
-### 6. Automated Testing (`tests/`)
-- Vitest + Supertest integration test suite (`vitest.config.ts`, `tests/setup.ts`, `tests/test.util.ts`, `tests/test.config.ts`) covering all 30 endpoints across 47 test cases (happy paths `200`/`201` and edge cases `400`/`401`/`403`/`404`/`409`), including multi-file upload, partial removal, and disk cleanup assertions:
-  - Infrastructure, Health & Static Uploads (`health.test.ts`, `uploads.test.ts`)
-  - Auth & Public Portfolios (`auth.test.ts`, `portfolio.test.ts`)
-  - Student Dashboard, Profile & Avatar (`student-dashboard.test.ts`, `student-profile.test.ts`, `student-avatar.test.ts`)
-  - Student Portfolio Items CRUD (`achievement.test.ts`, `organization.test.ts`, `training.test.ts`, `community-service.test.ts`)
-  - Admin Dashboard & Achievement Verification (`admin.test.ts`)
-
-## Quick Commands
+### 1. Clone the Repository & Install Dependencies
+Run from the **monorepo root** (`aerofolio/`):
 
 ```bash
-# Start PostgreSQL
+git clone <repository-url>
+cd aerofolio
+pnpm install
+
+```
+
+### 2. Build the Shared Package (`@aerofolio/shared`)
+
+`apps/api` depends on the internal workspace package `@aerofolio/shared`. Build it first so TypeScript and runtime imports resolve properly:
+
+```bash
+pnpm build:shared
+# or: pnpm --filter @aerofolio/shared build
+
+```
+
+### 3. Configure Environment Variables
+
+Copy `.env.example` inside `apps/api` to `.env`:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+
+```
+
+Default configuration in `apps/api/.env`:
+
+```env
+NODE_ENV=development
+PORT=3000
+DATABASE_URL="postgresql://aerofolio:aerofolio_password@localhost:5433/aerofolio_db?schema=public"
+JWT_SECRET="change-me-to-a-long-random-secret-key"
+JWT_EXPIRES_IN="7d"
+CORS_ORIGIN="http://localhost:5173"
+ADMIN_EMAIL="admin@aerofolio.ac.id"
+ADMIN_PASSWORD="AdminPassword123!"
+
+```
+
+> **Note:** `JWT_SECRET` and `ADMIN_PASSWORD` must each be at least **8 characters** long (enforced by Zod validation in `src/config/env.ts`).
+
+### 4. Start PostgreSQL via Docker Compose
+
+Start the `aerofolio-postgres` container (mapped to host port **`5433`** to avoid conflicts with any local PostgreSQL on `5432`):
+
+```bash
 docker compose -f apps/api/docker-compose.yml up -d
 
-# Push schema & seed admin
+```
+
+Verify that the container is healthy:
+
+```bash
+docker ps
+
+```
+
+### 5. Apply Database Schema & Generate Prisma Client
+
+Push the Prisma schema (or run migrations) and generate the Prisma Client:
+
+```bash
+# Generate Prisma Client
+pnpm --filter api db:generate
+
+# Push schema to PostgreSQL (recommended for initial local setup)
 pnpm --filter api db:push
+
+# Or use Prisma Migrate if working with migration history
+pnpm --filter api db:migrate
+
+```
+
+### 6. Seed Default Admin Account
+
+Create the initial admin account using `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`:
+
+```bash
 pnpm --filter api db:seed
 
-# Run development server
-pnpm --filter api dev
+```
 
-# Typecheck, build & test
-pnpm --filter api typecheck
-pnpm --filter api build
-pnpm --filter api test
+Default admin credentials:
 
-# Check & Delete orphan files in /uploads
-pnpm --filter uploads:check
-pnpm --filter uploads:clean
+* **Email:** `admin@aerofolio.ac.id`
+* **Password:** `AdminPassword123!`
+
+### 7. Start the Backend Server
+
+**Development mode (with hot-reload via `tsx watch`):**
+
+```bash
+pnpm dev:api
+# or: pnpm --filter api dev
+
+```
+
+**Production build & start:**
+
+```bash
+pnpm build:api
+pnpm --filter api start
+
+```
+
+Once running, verify the endpoints:
+
+* **API Base URL:** `http://localhost:3000`
+* **Health Check:** `http://localhost:3000/health`
+* **Swagger UI Docs:** `http://localhost:3000/api-docs` (available when `NODE_ENV !== "production"`)
+
+---
+
+## Running Automated Tests
+
+The integration test suite uses **Vitest** and **Supertest** (`47` tests across `12` test files). By default, running tests loads `.env.test` (if present) and falls back to `.env`:
+
+```bash
+# Run all integration tests once
+pnpm test:api
+# or: pnpm --filter api test
+
+# Run tests in watch mode
+pnpm --filter api test:watch
+
+```
+
+> **Tip:** Integration tests truncate database tables between test cases. If you want to isolate test data from your development database, create `apps/api/.env.test` pointing to a separate test database URL.
+
+---
+
+## Available Scripts
+
+### From Monorepo Root (`aerofolio/`)
+
+| Command | Description |
+| --- | --- |
+| `pnpm dev:api` | Start backend server in watch mode |
+| `pnpm build:api` | Compile TypeScript to `apps/api/dist` |
+| `pnpm typecheck:api` | Run strict TypeScript typechecking (`tsc --noEmit`) |
+| `pnpm test:api` | Run Vitest + Supertest integration test suite |
+| `pnpm build:shared` | Build `@aerofolio/shared` workspace package |
+
+### Inside `apps/api` (`pnpm --filter api <script>`)
+
+| Script | Description |
+| --- | --- |
+| `dev` | Start development server (`tsx watch src/server.ts`) |
+| `build` | Compile TypeScript (`tsc`) |
+| `typecheck` | Check types without emitting files (`tsc --noEmit`) |
+| `start` | Run compiled production build (`node dist/server.js`) |
+| `test` | Execute all tests once (`vitest run`) |
+| `test:watch` | Execute tests in interactive watch mode (`vitest`) |
+| `db:generate` | Generate Prisma Client (`prisma generate`) |
+| `db:migrate` | Create and apply Prisma migrations (`prisma migrate dev`) |
+| `db:push` | Push Prisma schema directly to database (`prisma db push`) |
+| `db:seed` | Seed default admin user (`tsx prisma/seed.ts`) |
+| `uploads:check` | Preview orphaned files in `uploads/` not referenced in DB (`--dry-run`) |
+| `uploads:clean` | Delete orphaned files in `uploads/` not referenced in DB |
