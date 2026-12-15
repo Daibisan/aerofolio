@@ -436,6 +436,11 @@ export const studentApi = {
     });
   },
 
+  deleteAvatar: () =>
+    apiFetch<{ success: true }>('/api/students/me/avatar', {
+      method: 'DELETE',
+    }),
+
   listAchievements: () =>
     apiFetch<{
       success: true;

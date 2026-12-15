@@ -5,6 +5,7 @@ import requireAuth from "../../middleware/requireAuth.middleware.js";
 import { createUploadMiddleware } from "../../middleware/upload.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
 import {
+    deleteAvatar,
   getDashboard,
   getProfile,
   updateAvatar,
@@ -23,5 +24,6 @@ router.get("/me/dashboard", getDashboard);
 router.get("/me", getProfile);
 router.patch("/me", validate({ body: updateStudentProfileSchema }), updateProfile);
 router.patch("/me/avatar", avatarUpload.single("avatar"), updateAvatar);
+router.delete("/me/avatar", deleteAvatar);
 
 export const student_router = router;

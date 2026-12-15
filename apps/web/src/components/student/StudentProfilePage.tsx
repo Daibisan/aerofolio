@@ -53,6 +53,31 @@ export function StudentProfilePage() {
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Upload gagal.');
     } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setSaving(false);
+    }
+  };
+
+  const handleDeletePhoto = async () => {
+    try {
+      setSaving(true);
+      await studentApi.deleteAvatar();
+      await Promise.all([refreshStudentData(), refreshPortfolios()]);
+      showToast(
+        currentLang === 'id'
+          ? 'Foto profil berhasil dihapus.'
+          : 'Profile photo deleted.'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiError
+          ? err.message
+          : currentLang === 'id'
+            ? 'Gagal menghapus foto profil.'
+            : 'Failed to delete profile photo.'
+      );
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setSaving(false);
     }
   };
@@ -94,7 +119,7 @@ export function StudentProfilePage() {
       await studentApi.updateProfile({
         full_name: name.trim(),
         major: prodi,
-        personal_email: personalEmail.trim() || null,
+        personal_email: personalEmail.trim(),
         bio: bio.trim() || null,
       });
       await Promise.all([refreshStudentData(), refreshPortfolios()]);
@@ -145,21 +170,35 @@ export function StudentProfilePage() {
                 className="hidden"
                 onChange={handlePhotoUpload}
               />
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => fileInputRef.current?.click()}
-                className="button-glass-tactile text-xs h-8 px-3"
-              >
-                📷{' '}
-                {hasPhoto
-                  ? currentLang === 'id'
-                    ? 'Ganti Foto'
-                    : 'Change Photo'
-                  : currentLang === 'id'
-                    ? 'Unggah Foto'
-                    : 'Upload Photo'}
-              </button>
+              {hasPhoto ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="button-glass-tactile text-xs h-8 px-3"
+                  >
+                    ✏️ {currentLang === 'id' ? 'Edit Foto' : 'Edit Photo'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleDeletePhoto}
+                    className="button-glass-tactile text-xs h-8 px-3 text-[#BE123C] border-[#FDA4AF]"
+                  >
+                    🗑️ {currentLang === 'id' ? 'Hapus Foto' : 'Delete Photo'}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="button-glass-tactile text-xs h-8 px-3"
+                >
+                  📷 {currentLang === 'id' ? 'Unggah Foto' : 'Upload Photo'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -191,7 +230,8 @@ export function StudentProfilePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'profFullName')}
+              {tr(currentLang, 'profFullName')}{' '}
+              <span className="text-[#BE123C]">*</span>
             </label>
             <input
               type="text"
@@ -217,9 +257,11 @@ export function StudentProfilePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'profProdi')}
+              {tr(currentLang, 'profProdi')}{' '}
+              <span className="text-[#BE123C]">*</span>
             </label>
             <select
+              required
               value={prodi}
               onChange={(e) => setProdi(e.target.value)}
               className="input-glass text-sm py-0"
@@ -234,10 +276,12 @@ export function StudentProfilePage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'profEmail')}
+              {tr(currentLang, 'profEmail')}{' '}
+              <span className="text-[#BE123C]">*</span>
             </label>
             <input
               type="email"
+              required
               value={personalEmail}
               onChange={(e) => setPersonalEmail(e.target.value)}
               className="input-glass"

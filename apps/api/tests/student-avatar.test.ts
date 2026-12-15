@@ -104,3 +104,58 @@ describe("PATCH /api/students/me/avatar", () => {
     expect(response.status).toBe(403);
   });
 });
+
+describe("DELETE /api/students/me/avatar", () => {
+  it("200: deletes avatar from disk and reverts public portfolio to private", async () => {
+    const { token } = await registerStudent();
+
+    // 1. Upload avatar
+    const uploadRes = await request(app)
+      .patch("/api/students/me/avatar")
+      .set("Authorization", `Bearer ${token}`)
+      .attach("avatar", Buffer.from("fake-png-delete"), {
+        filename: "delete-me.png",
+        contentType: "image/png",
+      });
+
+    expect(uploadRes.status).toBe(200);
+    const avatarUrl = uploadRes.body.data.avatar_url as string;
+    const diskPath = path.resolve(process.cwd(), avatarUrl.replace(/^\/+/, ""));
+    await expect(fs.access(diskPath)).resolves.toBeUndefined();
+
+    // 2. Set bio & portfolio_visibility to public
+    const publicRes = await request(app)
+      .patch("/api/students/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        bio: "Ready to go public",
+        portfolio_visibility: "public",
+      });
+    expect(publicRes.status).toBe(200);
+    expect(publicRes.body.data.portfolio_visibility).toBe("public");
+
+    // 3. Delete avatar
+    const deleteRes = await request(app)
+      .delete("/api/students/me/avatar")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(deleteRes.status).toBe(200);
+    expect(deleteRes.body.success).toBe(true);
+    expect(deleteRes.body.message).toBe("Avatar deleted!");
+    expect(deleteRes.body.data.avatar_url).toBeNull();
+    expect(deleteRes.body.data.portfolio_visibility).toBe("private");
+
+    // 4. Verify file is deleted from disk
+    await expect(fs.access(diskPath)).rejects.toThrow();
+  });
+
+  it("401 & 403: rejects unauthenticated and non-student requests", async () => {
+    const noAuthRes = await request(app).delete("/api/students/me/avatar");
+    expect(noAuthRes.status).toBe(401);
+
+    const adminRes = await request(app)
+      .delete("/api/students/me/avatar")
+      .set("Authorization", `Bearer ${getAdminToken()}`);
+    expect(adminRes.status).toBe(403);
+  });
+});

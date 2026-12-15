@@ -572,6 +572,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+    delete:
+      tags: [Student Profile]
+      summary: Hapus foto profil mahasiswa
+      description: Menghapus file foto profil dari folder lokal /uploads/avatars/, mengatur avatar_url menjadi null, dan otomatis mengembalikan portfolio_visibility ke 'private' jika sebelumnya 'public'.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Foto profil berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Avatar deleted!"
+                  data:
+                    type: object
+                    properties:
+                      avatar_url:
+                        type: string
+                        nullable: true
+                        example: null
+                      portfolio_visibility:
+                        type: string
+                        enum: [private, public]
+                        example: "private"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Student access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   # ============================================================================
   # KELOMPOK 3: STUDENT PORTFOLIO ITEMS - CRUD (16 ENDPOINT)
   # ============================================================================
