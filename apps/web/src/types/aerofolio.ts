@@ -69,6 +69,7 @@ export interface OrganizationItem {
   desc: string;
   hasCert: boolean;
   certFile: string;
+  files?: string[];
 }
 
 export interface TrainingItem {
@@ -79,6 +80,7 @@ export interface TrainingItem {
   endDate: string;
   date: string;
   certFile: string;
+  files?: string[];
 }
 
 export interface CommunityServiceItem {

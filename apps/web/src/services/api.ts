@@ -157,6 +157,15 @@ export function mapPublicCardFromApi(
     };
 }
 
+function normalizeEvidenceUrls(raw: {
+    evidence_urls?: string[] | null;
+    evidence_url?: string | null;
+}): string[] {
+    if (Array.isArray(raw.evidence_urls)) return raw.evidence_urls;
+    if (raw.evidence_url) return [raw.evidence_url];
+    return [];
+}
+
 export function mapAchievementFromApi(
     raw: {
         id: string;
@@ -167,6 +176,7 @@ export function mapAchievementFromApi(
         year: number;
         rank_obtained?: string;
         description?: string | null;
+        evidence_urls?: string[] | null;
         evidence_url?: string | null;
         status: string;
         rejection_reason?: string | null;
@@ -192,7 +202,7 @@ export function mapAchievementFromApi(
         rank: raw.rank_obtained || "Peserta",
         status: mapStatusFromApi(raw.status),
         rejectionReason: raw.rejection_reason || "",
-        files: raw.evidence_url ? [raw.evidence_url] : [],
+        files: normalizeEvidenceUrls(raw),
     };
 }
 
@@ -202,16 +212,19 @@ export function mapOrganizationFromApi(raw: {
     role: string;
     period: string;
     description?: string | null;
+    evidence_urls?: string[] | null;
     evidence_url?: string | null;
 }): OrganizationItem {
+    const files = normalizeEvidenceUrls(raw);
     return {
         id: raw.id,
         name: raw.organization_name,
         role: raw.role,
         period: raw.period,
         desc: raw.description || "",
-        hasCert: Boolean(raw.evidence_url),
-        certFile: raw.evidence_url || "",
+        hasCert: files.length > 0,
+        certFile: files[0] || "",
+        files,
     };
 }
 
@@ -222,10 +235,12 @@ export function mapTrainingFromApi(raw: {
     year: number;
     start_date?: string | null;
     end_date?: string | null;
+    evidence_urls?: string[] | null;
     evidence_url?: string | null;
 }): TrainingItem {
     const start = raw.start_date || String(raw.year);
     const end = raw.end_date || "";
+    const files = normalizeEvidenceUrls(raw);
     return {
         id: raw.id,
         title: raw.title,
@@ -233,7 +248,8 @@ export function mapTrainingFromApi(raw: {
         startDate: start,
         endDate: end,
         date: end && end !== start ? `${start} – ${end}` : start,
-        certFile: raw.evidence_url || "",
+        certFile: files[0] || "",
+        files,
     };
 }
 
@@ -244,6 +260,7 @@ export function mapCommunityFromApi(raw: {
     start_date?: string | null;
     end_date?: string | null;
     description?: string | null;
+    evidence_urls?: string[] | null;
     evidence_url?: string | null;
 }): CommunityServiceItem {
     const start = raw.start_date || String(raw.year);
@@ -254,7 +271,7 @@ export function mapCommunityFromApi(raw: {
         startDate: start,
         endDate: end,
         date: end && end !== start ? `${start} – ${end}` : start,
-        files: raw.evidence_url ? [raw.evidence_url] : [],
+        files: normalizeEvidenceUrls(raw),
     };
 }
 
@@ -364,7 +381,8 @@ export const portfolioApi = {
                     organizer: string;
                     year: number;
                     rank_obtained?: string;
-                    evidence_url: string;
+                    evidence_urls?: string[] | null;
+                    evidence_url?: string | null;
                 }>;
                 organizations: Array<{
                     id: string;
@@ -372,21 +390,24 @@ export const portfolioApi = {
                     role: string;
                     period: string;
                     description: string | null;
-                    evidence_url: string | null;
+                    evidence_urls?: string[] | null;
+                    evidence_url?: string | null;
                 }>;
                 trainings: Array<{
                     id: string;
                     title: string;
                     organizer: string;
                     year: number;
-                    evidence_url: string | null;
+                    evidence_urls?: string[] | null;
+                    evidence_url?: string | null;
                 }>;
                 community_services: Array<{
                     id: string;
                     title: string;
                     year: number;
                     description?: string | null;
-                    evidence_url: string | null;
+                    evidence_urls?: string[] | null;
+                    evidence_url?: string | null;
                 }>;
             };
         }>(`/api/portfolios/${encodeURIComponent(nim)}`),
@@ -464,7 +485,8 @@ export const studentApi = {
                 organizer: string;
                 year: number;
                 rank_obtained?: string;
-                evidence_url: string;
+                evidence_urls?: string[] | null;
+                evidence_url?: string | null;
                 status: string;
                 rejection_reason: string | null;
             }>;
@@ -502,7 +524,8 @@ export const studentApi = {
                 role: string;
                 period: string;
                 description: string | null;
-                evidence_url: string | null;
+                evidence_urls?: string[] | null;
+                evidence_url?: string | null;
             }>;
         }>("/api/students/me/organizations"),
 
@@ -537,7 +560,8 @@ export const studentApi = {
                 title: string;
                 organizer: string;
                 year: number;
-                evidence_url: string | null;
+                evidence_urls?: string[] | null;
+                evidence_url?: string | null;
             }>;
         }>("/api/students/me/trainings"),
 
@@ -572,7 +596,8 @@ export const studentApi = {
                 title: string;
                 year: number;
                 description: string | null;
-                evidence_url: string | null;
+                evidence_urls?: string[] | null;
+                evidence_url?: string | null;
             }>;
         }>("/api/students/me/community-services"),
 
@@ -638,7 +663,8 @@ export const adminApi = {
                 organizer: string;
                 year: number;
                 rank_obtained?: string;
-                evidence_url: string;
+                evidence_urls?: string[] | null;
+                evidence_url?: string | null;
                 status: string;
                 rejection_reason: string | null;
                 student: {
