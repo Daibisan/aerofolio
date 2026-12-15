@@ -8,7 +8,7 @@ export function useSmoothWheelScroll(isEnabled: boolean) {
   const isAutoScrollingRef = useRef(false);
   const activeFrameRef = useRef<number | null>(null);
 
-  const smoothScrollTo = useCallback((targetY: number, duration = 1050) => {
+  const smoothScrollTo = useCallback((targetY: number, duration = 950) => {
     if (activeFrameRef.current !== null) {
       cancelAnimationFrame(activeFrameRef.current);
     }
@@ -57,12 +57,31 @@ export function useSmoothWheelScroll(isEnabled: boolean) {
         return;
       }
 
-      if (e.deltaY > 2 && currentY < exploreTop - 24) {
+      // Abaikan mikro-getaran trackpad
+      if (Math.abs(e.deltaY) < 4) return;
+
+      // 1. Dari Hero scroll ke bawah -> kunci pas ke puncak Explore Portfolio
+      if (e.deltaY > 0 && currentY < exploreTop - 24) {
         e.preventDefault();
-        smoothScrollTo(exploreTop, 1050);
-      } else if (e.deltaY < -2 && currentY > 10 && currentY <= exploreTop + 36) {
+        smoothScrollTo(exploreTop, 950);
+        return;
+      }
+
+      // 2. Dari footer / area bawah dekat puncak Explore scroll ke atas -> rapikan pas ke exploreTop
+      if (
+        e.deltaY < 0 &&
+        currentY > exploreTop + 12 &&
+        currentY <= exploreTop + 180
+      ) {
         e.preventDefault();
-        smoothScrollTo(0, 1050);
+        smoothScrollTo(exploreTop, 500);
+        return;
+      }
+
+      // 3. Jika sudah pas di puncak Explore Portfolio lalu scroll ke atas -> kembali ke Hero
+      if (e.deltaY < 0 && currentY > 10 && currentY <= exploreTop + 12) {
+        e.preventDefault();
+        smoothScrollTo(0, 950);
       }
     };
 

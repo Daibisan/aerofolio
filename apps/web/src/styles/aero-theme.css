@@ -10,6 +10,11 @@
         scroll-behavior: auto;
     }
 
+    html, body {
+        scroll-snap-type: none !important;
+        overscroll-behavior-y: auto;
+    }
+
     body {
         font-family:
             "Segoe UI", Frutiger, "Myriad Pro", "Open Sans", sans-serif;
@@ -136,6 +141,7 @@
     /* Directory Section dengan ruang aman header saat di-scroll */
     .explore-snap-section {
         padding-top: 92px;
+        scroll-snap-align: none;
     }
 
     /* 1. Main Card (Panel Tajuk / Hero Direktori, Mahasiswa & Admin) */
