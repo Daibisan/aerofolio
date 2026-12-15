@@ -48,6 +48,13 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
   - Updated `PortfolioShell` to resolve student profiles via `/portfolio/:nim` (`useParams`) with real origin URLs for QR codes and history-aware back navigation (`navigate(-1)`).
   - Synced the admin document inspection modal in `AdminVerificationsPage` with `?review=<id>` (`useSearchParams`) so the verification modal automatically restores when returning from a student's portfolio preview.
 
+### Stage 8: Backend REST API Integration & JWT Authentication
+- **Vite Dev Server Proxy (`vite.config.ts`):** Configured local proxy rules forwarding `/api` and `/uploads` requests to `http://localhost:3000`.
+- **Typed API Service & Domain Adapters (`src/services/api.ts`):** Implemented centralized fetch client with automatic JWT `Authorization: Bearer` injection, structured Zod error extraction, and bidirectional mappers aligning backend enums/schemas with UI state.
+- **Real Authentication & Session Persistence:** Connected `LoginForm`, `RegisterForm`, and `AppContext` to `POST /api/auth/login` and `POST /api/auth/register` with `localStorage` token persistence and automatic hydration of student/admin workspace data.
+- **Public Portfolios & Live Asset Previews:** Connected directory listings (`GET /api/portfolios`), student portfolio views (`GET /api/portfolios/:nim`), and `DocumentPreviewModal` to render live PDF and image assets served from `/uploads/...`.
+- **Student Portal & Admin Verification Workflows:** Wired student profile updates, avatar uploads, portfolio visibility toggles, and `multipart/form-data` CRUD for achievements, organizations, trainings, and community services, alongside admin analytics (`GET /api/admin/dashboard`) and verification actions (`verify`/`reject`).
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`

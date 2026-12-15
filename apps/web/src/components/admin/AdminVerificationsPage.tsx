@@ -8,6 +8,7 @@ import {
   formatLevelLabel,
 } from '../../i18n/dictionary';
 import { fstProdiList } from '../../data/seedData';
+import { adminApi, ApiError } from '../../services/api';
 import { StatusBadge } from '../common/StatusBadge';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
@@ -21,7 +22,8 @@ export function AdminVerificationsPage() {
     currentLang,
     portfolios,
     achievements,
-    setAchievements,
+    refreshAdminData,
+    refreshPortfolios,
     openPortfolioPage,
     openDocPreview,
     showToast,
@@ -45,6 +47,7 @@ export function AdminVerificationsPage() {
   const [activeFileIdx, setActiveFileIdx] = useState(0);
   const [rejectNote, setRejectNote] = useState('');
   const [rejectError, setRejectError] = useState(false);
+  const [processing, setProcessing] = useState(false);
 
   const label = (key: string, fallback: string, ...args: unknown[]) => {
     const res = tr(currentLang, key as never, ...(args as never[]));
@@ -119,37 +122,41 @@ export function AdminVerificationsPage() {
     openPortfolioPage(targetPortfolio ? targetPortfolio.nim : ach.nim);
   };
 
-  const handleDecision = (newStatus: Exclude<AchievementStatus, 'menunggu'>) => {
+  const handleDecision = async (
+    newStatus: Exclude<AchievementStatus, 'menunggu'>
+  ) => {
     if (!selectedAch) return;
 
-    if (newStatus === 'ditolak' && !rejectNote.trim()) {
+    if (newStatus === 'ditolak' && rejectNote.trim().length < 5) {
       setRejectError(true);
       return;
     }
 
-    setAchievements((prev) =>
-      prev.map((a) =>
-        a.id === selectedAch.id
-          ? {
-              ...a,
-              status: newStatus,
-              rejectionReason: newStatus === 'ditolak' ? rejectNote.trim() : '',
-            }
-          : a
-      )
-    );
-
-    showToast(
-      newStatus === 'terverifikasi'
-        ? currentLang === 'id'
-          ? 'Prestasi berhasil diverifikasi & tayang di portofolio.'
-          : 'Achievement verified and published to portfolio.'
-        : currentLang === 'id'
-          ? 'Pengajuan ditolak dan catatan dikirim ke mahasiswa.'
-          : 'Submission rejected and note sent to student.'
-    );
-
-    closeInspectModal();
+    try {
+      setProcessing(true);
+      if (newStatus === 'terverifikasi') {
+        await adminApi.verifyAchievement(selectedAch.id);
+      } else {
+        await adminApi.rejectAchievement(selectedAch.id, rejectNote.trim());
+      }
+      await Promise.all([refreshAdminData(), refreshPortfolios()]);
+      showToast(
+        newStatus === 'terverifikasi'
+          ? currentLang === 'id'
+            ? 'Prestasi berhasil diverifikasi & tayang di portofolio.'
+            : 'Achievement verified and published to portfolio.'
+          : currentLang === 'id'
+            ? 'Pengajuan ditolak dan catatan dikirim ke mahasiswa.'
+            : 'Submission rejected and note sent to student.'
+      );
+      closeInspectModal();
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal memproses verifikasi.'
+      );
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const tabs: { id: TabFilter; label: string }[] = [
@@ -180,7 +187,6 @@ export function AdminVerificationsPage() {
 
   return (
     <div className="space-y-6 window-glide">
-      {/* Main Card Verifikasi & Manajemen */}
       <section className="card-aero-main p-6 space-y-4">
         <div>
           <h1 className="text-2xl font-semibold text-[#0B253A]">
@@ -294,7 +300,6 @@ export function AdminVerificationsPage() {
         </div>
       </section>
 
-      {/* Daftar Item Prestasi */}
       <section className="space-y-3.5">
         {paginatedItems.length === 0 ? (
           <div className="card-aero-sub p-8 text-center text-sm text-[#3E5C76]">
@@ -353,7 +358,6 @@ export function AdminVerificationsPage() {
         )}
       </section>
 
-      {/* Pagination */}
       <div className="flex items-center justify-center gap-2">
         <button
           type="button"
@@ -383,7 +387,6 @@ export function AdminVerificationsPage() {
         </button>
       </div>
 
-      {/* Modal Split-View Verifikasi Dokumen */}
       <WorkspaceModal
         isOpen={Boolean(selectedAch)}
         title={tr(currentLang, 'admModalTitle')}
@@ -392,7 +395,6 @@ export function AdminVerificationsPage() {
       >
         {selectedAch && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-            {/* Kolom Kiri: Pratinjau Sertifikat */}
             <div className="md:col-span-6 p-4 rounded-2xl bg-[#E6F4FA]/90 border border-[#96D4F2] space-y-3">
               <div className="flex items-center justify-end gap-2.5">
                 <button
@@ -418,11 +420,7 @@ export function AdminVerificationsPage() {
                   {isImageFile ? '🖼️' : '📜'}
                 </div>
                 <p className="text-xs font-semibold text-[#005EA8]">
-                  {isImageFile
-                    ? currentLang === 'id'
-                      ? 'Dokumentasi Pendukung'
-                      : 'Supporting Documentation'
-                    : selectedAch.organizer}
+                  {selectedAch.organizer}
                 </p>
                 <p className="text-sm font-bold text-[#0B253A]">
                   {selectedAch.title}
@@ -441,12 +439,8 @@ export function AdminVerificationsPage() {
                   )}
                   : {selectedAch.rank} • {selectedAch.year}
                 </p>
-                <div className="pt-2.5 border-t border-[#E2E8F0] text-[10px] text-[#3E5C76]">
-                  {tr(currentLang, 'admModalPreviewSub')}
-                </div>
               </div>
 
-              {/* Daftar File Sertifikat */}
               <div
                 className={`grid gap-1.5 ${
                   useGridFiles
@@ -471,14 +465,13 @@ export function AdminVerificationsPage() {
                       <span className="shrink-0">
                         {isActive ? '📄' : '📎'}
                       </span>
-                      <span className="truncate">{f}</span>
+                      <span className="truncate">{f.split('/').pop()}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Kolom Kanan: Detail Mahasiswa & Aksi */}
             <div className="md:col-span-6 space-y-3.5">
               <div className="p-4 rounded-2xl bg-white/90 border border-[#B8DFF2] space-y-2 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
@@ -568,8 +561,8 @@ export function AdminVerificationsPage() {
                 {rejectError && (
                   <p className="text-[11px] text-[#BE123C] font-semibold mt-1">
                     {currentLang === 'id'
-                      ? 'Alasan penolakan wajib diisi agar mahasiswa dapat memperbaiki dokumen.'
-                      : 'A rejection reason is required so the student can revise their document.'}
+                      ? 'Alasan penolakan wajib diisi minimal 5 karakter.'
+                      : 'A rejection reason of at least 5 characters is required.'}
                   </p>
                 )}
               </div>
@@ -577,18 +570,22 @@ export function AdminVerificationsPage() {
               <div className="flex items-center justify-end gap-2.5 pt-1">
                 <button
                   type="button"
+                  disabled={processing}
                   onClick={() => handleDecision('ditolak')}
                   className="button-danger-gloss text-xs h-10 px-4 whitespace-nowrap"
                 >
                   {tr(currentLang, 'admModalRejectBtn')}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDecision('terverifikasi')}
-                  className="button-secondary text-xs h-10 px-5 whitespace-nowrap"
-                >
-                  {tr(currentLang, 'admModalApproveBtn')}
-                </button>
+                {selectedAch.status === 'menunggu' && (
+                  <button
+                    type="button"
+                    disabled={processing}
+                    onClick={() => handleDecision('terverifikasi')}
+                    className="button-secondary text-xs h-10 px-5 whitespace-nowrap"
+                  >
+                    {tr(currentLang, 'admModalApproveBtn')}
+                  </button>
+                )}
               </div>
             </div>
           </div>

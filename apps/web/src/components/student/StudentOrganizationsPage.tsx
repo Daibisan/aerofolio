@@ -2,13 +2,8 @@ import { useState, type FormEvent } from 'react';
 import type { OrganizationItem } from '../../types/aerofolio';
 import { useApp } from '../../context/AppContext';
 import { tr } from '../../i18n/dictionary';
+import { studentApi, ApiError } from '../../services/api';
 import { WorkspaceModal } from '../common/WorkspaceModal';
-
-type OrgWithYears = OrganizationItem & {
-  startYear?: string;
-  endYear?: string;
-  isCurrent?: boolean;
-};
 
 function getOrgYearRange(): string[] {
   const currentYear = new Date().getFullYear();
@@ -19,18 +14,8 @@ function getOrgYearRange(): string[] {
   return years;
 }
 
-function parseOrganizationPeriod(org: OrgWithYears | null) {
-  if (!org) {
-    return { startYear: '', endYear: '', isCurrent: false };
-  }
-  if (org.startYear !== undefined) {
-    return {
-      startYear: String(org.startYear || ''),
-      endYear: org.isCurrent ? '' : String(org.endYear || ''),
-      isCurrent: Boolean(org.isCurrent),
-    };
-  }
-  const raw = String(org.period || '').trim();
+function parseOrganizationPeriod(rawPeriod: string) {
+  const raw = String(rawPeriod || '').trim();
   const isCurrent = /sekarang|present/i.test(raw);
   const matches = raw.match(/\b(19|20)\d{2}\b/g) || [];
   const startYear = matches[0] || '';
@@ -38,20 +23,11 @@ function parseOrganizationPeriod(org: OrgWithYears | null) {
   return { startYear, endYear, isCurrent };
 }
 
-function formatOrganizationPeriod(org: OrgWithYears, lang: 'id' | 'en'): string {
-  const { startYear, endYear, isCurrent } = parseOrganizationPeriod(org);
-  const presentLabel = lang === 'id' ? 'Sekarang' : 'Present';
-  if (!startYear) return org.period || '';
-  if (isCurrent) return `${startYear} – ${presentLabel}`;
-  if (endYear && endYear !== startYear) return `${startYear} – ${endYear}`;
-  return startYear;
-}
-
 export function StudentOrganizationsPage() {
   const {
     currentLang,
     organizations,
-    setOrganizations,
+    refreshStudentData,
     openDocPreview,
     showToast,
   } = useApp();
@@ -64,16 +40,17 @@ export function StudentOrganizationsPage() {
   const [endYear, setEndYear] = useState('');
   const [isCurrent, setIsCurrent] = useState(false);
   const [desc, setDesc] = useState('');
-  const [certFile, setCertFile] = useState('');
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const years = getOrgYearRange();
   const filteredEndYears = years.filter(
     (y) => !startYear || Number(y) >= Number(startYear)
   );
 
-  const openModal = (org?: OrgWithYears) => {
+  const openModal = (org?: OrganizationItem) => {
     if (org) {
-      const parsed = parseOrganizationPeriod(org);
+      const parsed = parseOrganizationPeriod(org.period);
       setEditingId(org.id ?? null);
       setName(org.name);
       setRole(org.role);
@@ -81,7 +58,7 @@ export function StudentOrganizationsPage() {
       setEndYear(parsed.endYear);
       setIsCurrent(parsed.isCurrent);
       setDesc(org.desc);
-      setCertFile(org.certFile || '');
+      setEvidenceFile(null);
     } else {
       setEditingId(null);
       setName('');
@@ -90,71 +67,63 @@ export function StudentOrganizationsPage() {
       setEndYear('');
       setIsCurrent(false);
       setDesc('');
-      setCertFile('');
+      setEvidenceFile(null);
     }
     setModalOpen(true);
   };
 
-  const handleSave = (e: FormEvent) => {
+  const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    const cleanEnd = !isCurrent && endYear ? endYear : '';
-    const period = formatOrganizationPeriod(
-      {
-        id: editingId || '',
-        name,
-        role,
-        period: '',
-        startYear,
-        endYear: cleanEnd,
-        isCurrent,
-        desc,
-        hasCert: Boolean(certFile),
-        certFile,
-      },
-      currentLang
-    );
+    const presentLabel = currentLang === 'id' ? 'Sekarang' : 'Present';
+    const period = isCurrent
+      ? `${startYear} - ${presentLabel}`
+      : endYear && endYear !== startYear
+        ? `${startYear} - ${endYear}`
+        : startYear;
 
-    if (editingId) {
-      setOrganizations((prev) =>
-        prev.map((o) =>
-          o.id === editingId
-            ? ({
-                ...o,
-                name: name.trim(),
-                role: role.trim(),
-                period,
-                startYear,
-                endYear: cleanEnd,
-                isCurrent,
-                desc: desc.trim(),
-                hasCert: Boolean(certFile),
-                certFile,
-              } as OrgWithYears)
-            : o
-        )
+    const fd = new FormData();
+    fd.append('organization_name', name.trim());
+    fd.append('role', role.trim());
+    fd.append('period', period);
+    if (desc.trim()) fd.append('description', desc.trim());
+    if (evidenceFile) fd.append('evidence', evidenceFile);
+
+    try {
+      setSubmitting(true);
+      if (editingId) {
+        await studentApi.updateOrganization(editingId, fd);
+      } else {
+        await studentApi.createOrganization(fd);
+      }
+      await refreshStudentData();
+      setModalOpen(false);
+      showToast(
+        currentLang === 'id'
+          ? 'Pengalaman organisasi berhasil disimpan.'
+          : 'Organization experience saved.'
       );
-    } else {
-      const newOrg: OrgWithYears = {
-        id: `ORG-${Date.now()}`,
-        name: name.trim(),
-        role: role.trim(),
-        period,
-        startYear,
-        endYear: cleanEnd,
-        isCurrent,
-        desc: desc.trim(),
-        hasCert: Boolean(certFile),
-        certFile,
-      };
-      setOrganizations((prev) => [newOrg, ...prev]);
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menyimpan organisasi.'
+      );
+    } finally {
+      setSubmitting(false);
     }
+  };
 
-    setModalOpen(false);
-    showToast(
-      currentLang === 'id'
-        ? 'Pengalaman organisasi berhasil disimpan.'
-        : 'Organization experience saved.'
-    );
+  const handleDelete = async (id?: string) => {
+    if (!id) return;
+    try {
+      await studentApi.deleteOrganization(id);
+      await refreshStudentData();
+      showToast(
+        currentLang === 'id' ? 'Data organisasi dihapus.' : 'Organization deleted.'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menghapus organisasi.'
+      );
+    }
   };
 
   return (
@@ -185,16 +154,23 @@ export function StudentOrganizationsPage() {
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="badge-aqua text-xs">
-                  {formatOrganizationPeriod(o as OrgWithYears, currentLang)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => openModal(o as OrgWithYears)}
-                  className="button-glass-tactile text-xs h-8 px-3"
-                >
-                  ✏️ {tr(currentLang, 'edit')}
-                </button>
+                <span className="badge-aqua text-xs">{o.period}</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openModal(o)}
+                    className="button-glass-tactile text-xs h-8 px-3"
+                  >
+                    ✏️ {tr(currentLang, 'edit')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(o.id)}
+                    className="button-glass-tactile text-xs h-8 px-2.5 text-[#BE123C] border-[#FDA4AF]"
+                  >
+                    🗑️
+                  </button>
+                </div>
               </div>
               <h3 className="text-lg font-semibold text-[#0B253A]">{o.name}</h3>
               <p className="text-sm font-semibold text-[#005EA8]">{o.role}</p>
@@ -202,7 +178,7 @@ export function StudentOrganizationsPage() {
             </div>
 
             <div className="pt-3 border-t border-[#B8DFF2] flex items-center justify-between gap-2">
-              {o.hasCert ? (
+              {o.hasCert && o.certFile ? (
                 <>
                   <span className="badge-verified text-xs">
                     {tr(currentLang, 'orgCertAttached')}
@@ -352,12 +328,10 @@ export function StudentOrganizationsPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'orgFormDesc')}{' '}
-              <span className="text-[#BE123C]">*</span>
+              {tr(currentLang, 'orgFormDesc')}
             </label>
             <textarea
               rows={3}
-              required
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               placeholder={tr(currentLang, 'orgFormDescPh')}
@@ -375,10 +349,7 @@ export function StudentOrganizationsPage() {
             <input
               type="file"
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => {
-                const picked = e.target.files?.[0]?.name;
-                if (picked) setCertFile(picked);
-              }}
+              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
               className="input-glass pt-2 text-xs"
             />
           </div>
@@ -391,8 +362,16 @@ export function StudentOrganizationsPage() {
             >
               {tr(currentLang, 'cancel')}
             </button>
-            <button type="submit" className="button-secondary text-xs h-10 px-5">
-              {tr(currentLang, 'orgSaveBtn')}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="button-secondary text-xs h-10 px-5"
+            >
+              {submitting
+                ? currentLang === 'id'
+                  ? 'Menyimpan...'
+                  : 'Saving...'
+                : tr(currentLang, 'orgSaveBtn')}
             </button>
           </div>
         </form>

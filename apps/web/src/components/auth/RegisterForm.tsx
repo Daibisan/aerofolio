@@ -2,20 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { translations } from '../../i18n/dictionary';
 import { fstProdiList } from '../../data/seedData';
+import { ApiError } from '../../services/api';
 
 interface RegisterFormProps {
   onSwitchToLogin: () => void;
 }
 
 export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
-  const {
-    currentLang,
-    studentProfile,
-    updateStudentProfile,
-    closeAuthModal,
-    enterRoleWorkspace,
-    showToast,
-  } = useApp();
+  const { currentLang, registerUser, showToast } = useApp();
   const t = translations[currentLang];
 
   const [fullName, setFullName] = useState('');
@@ -24,33 +18,50 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const oldNim = studentProfile.nim;
+    setErrorMessage(null);
 
-    updateStudentProfile(
-      (prev) => ({
-        ...prev,
-        name: fullName.trim() || prev.name,
-        nim: nim.trim() || prev.nim,
-        prodi: prodi || prev.prodi,
-        email: email.trim() || prev.email,
-      }),
-      oldNim
-    );
-
-    closeAuthModal();
-    enterRoleWorkspace('student');
-    showToast(
-      currentLang === 'id'
-        ? 'Akun mahasiswa berhasil dibuat! Selamat datang.'
-        : 'Student account created! Welcome.'
-    );
+    try {
+      setSubmitting(true);
+      await registerUser({
+        email: email.trim(),
+        password,
+        full_name: fullName.trim(),
+        nim: nim.trim(),
+        major: prodi,
+      });
+      showToast(
+        currentLang === 'id'
+          ? 'Akun mahasiswa berhasil dibuat! Selamat datang.'
+          : 'Student account created! Welcome.'
+      );
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage(
+          currentLang === 'id'
+            ? 'Gagal mendaftarkan akun. Periksa koneksi server.'
+            : 'Registration failed. Please check server connection.'
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3.5">
+      {errorMessage && (
+        <div className="p-3 rounded-xl bg-[#FFE4E6] border border-[#FDA4AF] text-xs text-[#881337] font-medium">
+          {errorMessage}
+        </div>
+      )}
+
       <div>
         <label
           htmlFor="reg-fullname"
@@ -80,10 +91,11 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           <input
             id="reg-nim"
             type="text"
+            minLength={5}
             required
             value={nim}
             onChange={(e) => setNim(e.target.value)}
-            placeholder="1234xxxx"
+            placeholder="1123091000001"
             className="input-glass"
           />
         </div>
@@ -157,8 +169,16 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       </div>
 
       <div className="pt-1">
-        <button type="submit" className="button-secondary w-full">
-          {t.regSubmitBtn}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="button-secondary w-full"
+        >
+          {submitting
+            ? currentLang === 'id'
+              ? 'Mendaftarkan...'
+              : 'Creating account...'
+            : t.regSubmitBtn}
         </button>
       </div>
 
