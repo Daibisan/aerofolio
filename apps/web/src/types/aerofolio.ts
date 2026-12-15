@@ -76,8 +76,9 @@ export interface TrainingItem {
   id?: string;
   title: string;
   organizer: string;
-  startDate: string;
-  endDate: string;
+  membershipPeriod?: string;
+  startDate?: string;
+  endDate?: string;
   date: string;
   certFile: string;
   files?: string[];
@@ -86,9 +87,11 @@ export interface TrainingItem {
 export interface CommunityServiceItem {
   id?: string;
   title: string;
-  startDate: string;
-  endDate: string;
+  eventDate?: string;
+  startDate?: string;
+  endDate?: string;
   date: string;
+  desc?: string;
   files: string[];
 }
 

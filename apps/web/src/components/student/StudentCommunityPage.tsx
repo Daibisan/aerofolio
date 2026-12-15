@@ -1,11 +1,92 @@
 import { useState, type FormEvent } from 'react';
-import type { CommunityServiceItem } from '../../types/aerofolio';
+import type { CommunityServiceItem, Language } from '../../types/aerofolio';
 import { useApp } from '../../context/AppContext';
 import { tr } from '../../i18n/dictionary';
 import { studentApi, ApiError } from '../../services/api';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
 const ITEMS_PER_PAGE = 4;
+
+const MONTHS_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+const MONTHS_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+function formatDateSingle(isoDate: string, lang: Language): string {
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return isoDate;
+  const year = m[1];
+  const monthIdx = Number(m[2]) - 1;
+  const day = String(Number(m[3]));
+  const monthName =
+    (lang === 'id' ? MONTHS_ID[monthIdx] : MONTHS_EN[monthIdx]) || m[2];
+  return `${day} ${monthName} ${year}`;
+}
+
+function formatDateRangeString(
+  startDate: string,
+  endDate: string,
+  lang: Language
+): string {
+  const startFormatted = formatDateSingle(startDate, lang);
+  if (endDate && endDate !== startDate) {
+    return `${startFormatted} - ${formatDateSingle(endDate, lang)}`;
+  }
+  return startFormatted;
+}
+
+function parseDateTokenToIso(token: string): string {
+  const trimmed = token.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+
+  const parts = trimmed.split(/\s+/);
+  if (parts.length === 3) {
+    const day = parts[0].padStart(2, '0');
+    const monthToken = parts[1].toLowerCase();
+    const year = parts[2];
+    let monthIdx = MONTHS_ID.findIndex((m) => m.toLowerCase() === monthToken);
+    if (monthIdx === -1) {
+      monthIdx = MONTHS_EN.findIndex((m) => m.toLowerCase() === monthToken);
+    }
+    if (monthIdx !== -1 && /^\d{4}$/.test(year)) {
+      return `${year}-${String(monthIdx + 1).padStart(2, '0')}-${day}`;
+    }
+  }
+  return '';
+}
+
+function parseEventDateRange(raw: string) {
+  const value = String(raw || '').trim();
+  const segments = value.split(/\s+[-–]\s+/);
+  const startDate = segments[0] ? parseDateTokenToIso(segments[0]) : '';
+  const endDate = segments[1] ? parseDateTokenToIso(segments[1]) : '';
+  return { startDate, endDate };
+}
 
 export function StudentCommunityPage() {
   const {
@@ -20,7 +101,9 @@ export function StudentCommunityPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [year, setYear] = useState('2026');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [desc, setDesc] = useState('');
   const [existingFiles, setExistingFiles] = useState<string[]>([]);
   const [removedFiles, setRemovedFiles] = useState<string[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
@@ -41,17 +124,21 @@ export function StudentCommunityPage() {
 
   const openModal = (item?: CommunityServiceItem) => {
     if (item) {
+      const parsed = parseEventDateRange(item.eventDate || item.date);
       setEditingId(item.id ?? null);
       setTitle(item.title);
-      const matchYear = item.date.match(/\b(19|20)\d{2}\b/)?.[0] || '2026';
-      setYear(matchYear);
+      setStartDate(parsed.startDate);
+      setEndDate(parsed.endDate);
+      setDesc(item.desc || '');
       setExistingFiles(item.files || []);
       setRemovedFiles([]);
       setEvidenceFiles([]);
     } else {
       setEditingId(null);
       setTitle('');
-      setYear('2026');
+      setStartDate('');
+      setEndDate('');
+      setDesc('');
       setExistingFiles([]);
       setRemovedFiles([]);
       setEvidenceFiles([]);
@@ -62,6 +149,15 @@ export function StudentCommunityPage() {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
 
+    if (totalFilesCount === 0) {
+      showToast(
+        currentLang === 'id'
+          ? 'Minimal 1 file bukti dokumentasi/sertifikat wajib diunggah.'
+          : 'At least 1 documentation/certificate evidence file is required.'
+      );
+      return;
+    }
+
     if (totalFilesCount > 5) {
       showToast(
         currentLang === 'id'
@@ -71,9 +167,18 @@ export function StudentCommunityPage() {
       return;
     }
 
+    const combinedEventDate = formatDateRangeString(
+      startDate,
+      endDate,
+      currentLang
+    );
+
     const fd = new FormData();
     fd.append('title', title.trim());
-    fd.append('year', year);
+    fd.append('event_date', combinedEventDate);
+    if (desc.trim() || editingId) {
+      fd.append('description', desc.trim());
+    }
 
     evidenceFiles.forEach((file) => {
       fd.append('evidence', file);
@@ -155,10 +260,17 @@ export function StudentCommunityPage() {
               className="card-aero-sub card-aero-hover p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1.5">
-                <span className="badge-aqua text-xs">📅 {c.date}</span>
+                <span className="badge-aqua text-xs">
+                  📅 {c.eventDate || c.date}
+                </span>
                 <h3 className="text-base sm:text-lg font-semibold text-[#0B253A]">
                   {c.title}
                 </h3>
+                {c.desc && (
+                  <p className="text-sm text-[#3E5C76] leading-relaxed">
+                    {c.desc}
+                  </p>
+                )}
                 {c.files.length > 0 && (
                   <p className="text-xs text-[#3E5C76]">
                     📎 {c.files.map((f) => f.split('/').pop()).join(', ')}
@@ -245,28 +357,75 @@ export function StudentCommunityPage() {
             />
           </div>
 
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[#0B253A]">
+              {currentLang === 'id' ? 'Tanggal Pelaksanaan' : 'Event Date'}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
+                  {currentLang === 'id' ? 'Tanggal Mulai' : 'Start Date'}{' '}
+                  <span className="text-[#BE123C]">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={startDate}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setStartDate(nextStart);
+                    if (endDate && nextStart && endDate < nextStart) {
+                      setEndDate('');
+                    }
+                  }}
+                  className="input-glass"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
+                  {currentLang === 'id' ? 'Tanggal Selesai' : 'End Date'}{' '}
+                  <span className="text-[#3E5C76] font-normal">
+                    {tr(currentLang, 'optionalLabel')}
+                  </span>
+                </label>
+                <input
+                  type="date"
+                  min={startDate || undefined}
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="input-glass"
+                />
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'achFormYear')}{' '}
-              <span className="text-[#BE123C]">*</span>
+              {currentLang === 'id'
+                ? 'Deskripsi Kegiatan'
+                : 'Activity Description'}{' '}
+              <span className="text-[#3E5C76] font-normal">
+                {tr(currentLang, 'optionalLabel')}
+              </span>
             </label>
-            <input
-              type="number"
-              min="2000"
-              max="2035"
-              required
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              className="input-glass"
+            <textarea
+              rows={3}
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              placeholder={
+                currentLang === 'id'
+                  ? 'Jelaskan peran dan dampak kegiatan pengabdian...'
+                  : 'Describe your role and the impact of the community service...'
+              }
+              className="input-glass h-auto py-2.5"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
               {tr(currentLang, 'commFormFiles')}{' '}
-              <span className="text-[#3E5C76] font-normal">
-                {tr(currentLang, 'optionalLabel')}
-              </span>
+              <span className="text-[#BE123C]">*</span>
             </label>
 
             {editingId && keptExisting.length > 0 && (
@@ -301,6 +460,7 @@ export function StudentCommunityPage() {
             <input
               type="file"
               multiple
+              required={totalFilesCount === 0}
               accept=".png,.jpg,.jpeg,.pdf"
               onChange={(e) => {
                 const picked = Array.from(e.target.files || []);
