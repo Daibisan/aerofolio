@@ -112,9 +112,7 @@ export function DirectorySection() {
         />
 
         <div
-          className={`relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ${
-            pageItems.length ? 'md:min-h-[476px]' : ''
-          } content-start items-stretch`}
+          className={`relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 content-start items-stretch`}
         >
           {pageItems.length ? (
             pageItems.map((student) => (
@@ -128,7 +126,7 @@ export function DirectorySection() {
         </div>
       </div>
 
-      {pageItems.length > 0 && (
+      {pageItems.length > 1 && (
         <PaginationBar
           currentPage={safePage}
           totalPages={totalPages}
