@@ -18,7 +18,7 @@ export function StudentCommunityPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('2026');
-  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const openModal = (item?: CommunityServiceItem) => {
@@ -27,12 +27,12 @@ export function StudentCommunityPage() {
       setTitle(item.title);
       const matchYear = item.date.match(/\b(19|20)\d{2}\b/)?.[0] || '2026';
       setYear(matchYear);
-      setEvidenceFile(null);
+      setEvidenceFiles([]);
     } else {
       setEditingId(null);
       setTitle('');
       setYear('2026');
-      setEvidenceFile(null);
+      setEvidenceFiles([]);
     }
     setModalOpen(true);
   };
@@ -42,7 +42,7 @@ export function StudentCommunityPage() {
     const fd = new FormData();
     fd.append('title', title.trim());
     fd.append('year', year);
-    if (evidenceFile) fd.append('evidence', evidenceFile);
+    if (evidenceFiles[0]) fd.append('evidence', evidenceFiles[0]);
 
     try {
       setSubmitting(true);
@@ -207,10 +207,39 @@ export function StudentCommunityPage() {
             </label>
             <input
               type="file"
+              multiple
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
+              onChange={(e) => {
+                const picked = Array.from(e.target.files || []);
+                if (picked.length > 0) {
+                  setEvidenceFiles((prev) => [...prev, ...picked]);
+                }
+              }}
               className="input-glass pt-2 text-xs"
             />
+            {evidenceFiles.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {evidenceFiles.map((f, idx) => (
+                  <span
+                    key={`${f.name}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F4FA] border border-[#96D4F2] text-[11px] font-medium text-[#0B253A]"
+                  >
+                    📎 {f.name}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEvidenceFiles((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        )
+                      }
+                      className="text-[#BE123C] font-bold hover:opacity-75 cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2.5 pt-2">

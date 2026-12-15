@@ -40,7 +40,7 @@ export function StudentOrganizationsPage() {
   const [endYear, setEndYear] = useState('');
   const [isCurrent, setIsCurrent] = useState(false);
   const [desc, setDesc] = useState('');
-  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const years = getOrgYearRange();
@@ -58,7 +58,7 @@ export function StudentOrganizationsPage() {
       setEndYear(parsed.endYear);
       setIsCurrent(parsed.isCurrent);
       setDesc(org.desc);
-      setEvidenceFile(null);
+      setEvidenceFiles([]);
     } else {
       setEditingId(null);
       setName('');
@@ -67,7 +67,7 @@ export function StudentOrganizationsPage() {
       setEndYear('');
       setIsCurrent(false);
       setDesc('');
-      setEvidenceFile(null);
+      setEvidenceFiles([]);
     }
     setModalOpen(true);
   };
@@ -86,7 +86,7 @@ export function StudentOrganizationsPage() {
     fd.append('role', role.trim());
     fd.append('period', period);
     if (desc.trim()) fd.append('description', desc.trim());
-    if (evidenceFile) fd.append('evidence', evidenceFile);
+    if (evidenceFiles[0]) fd.append('evidence', evidenceFiles[0]);
 
     try {
       setSubmitting(true);
@@ -117,7 +117,9 @@ export function StudentOrganizationsPage() {
       await studentApi.deleteOrganization(id);
       await refreshStudentData();
       showToast(
-        currentLang === 'id' ? 'Data organisasi dihapus.' : 'Organization deleted.'
+        currentLang === 'id'
+          ? 'Data organisasi dihapus.'
+          : 'Organization deleted.'
       );
     } catch (err) {
       showToast(
@@ -146,60 +148,68 @@ export function StudentOrganizationsPage() {
         </button>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {organizations.map((o) => (
-          <article
-            key={o.id}
-            className="card-aero-sub card-aero-hover p-6 flex flex-col justify-between space-y-4"
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="badge-aqua text-xs">{o.period}</span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => openModal(o)}
-                    className="button-glass-tactile text-xs h-8 px-3"
-                  >
-                    ✏️ {tr(currentLang, 'edit')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(o.id)}
-                    className="button-glass-tactile text-xs h-8 px-2.5 text-[#BE123C] border-[#FDA4AF]"
-                  >
-                    🗑️
-                  </button>
+      {organizations.length === 0 ? (
+        <div className="card-aero-sub p-8 text-center text-sm text-[#3E5C76]">
+          {currentLang === 'id'
+            ? 'Belum ada data pengalaman organisasi yang ditambahkan.'
+            : 'No organizational experience records added yet.'}
+        </div>
+      ) : (
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {organizations.map((o) => (
+            <article
+              key={o.id}
+              className="card-aero-sub card-aero-hover p-6 flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="badge-aqua text-xs">{o.period}</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openModal(o)}
+                      className="button-glass-tactile text-xs h-8 px-3"
+                    >
+                      ✏️ {tr(currentLang, 'edit')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(o.id)}
+                      className="button-glass-tactile text-xs h-8 px-2.5 text-[#BE123C] border-[#FDA4AF]"
+                    >
+                      🗑️
+                    </button>
+                  </div>
                 </div>
+                <h3 className="text-lg font-semibold text-[#0B253A]">{o.name}</h3>
+                <p className="text-sm font-semibold text-[#005EA8]">{o.role}</p>
+                <p className="text-sm text-[#3E5C76] leading-relaxed">{o.desc}</p>
               </div>
-              <h3 className="text-lg font-semibold text-[#0B253A]">{o.name}</h3>
-              <p className="text-sm font-semibold text-[#005EA8]">{o.role}</p>
-              <p className="text-sm text-[#3E5C76] leading-relaxed">{o.desc}</p>
-            </div>
 
-            <div className="pt-3 border-t border-[#B8DFF2] flex items-center justify-between gap-2">
-              {o.hasCert && o.certFile ? (
-                <>
-                  <span className="badge-verified text-xs">
-                    {tr(currentLang, 'orgCertAttached')}
+              <div className="pt-3 border-t border-[#B8DFF2] flex items-center justify-between gap-2">
+                {o.hasCert && o.certFile ? (
+                  <>
+                    <span className="badge-verified text-xs">
+                      {tr(currentLang, 'orgCertAttached')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openDocPreview(o.name, [o.certFile])}
+                      className="button-glass-tactile text-xs h-8 px-3.5"
+                    >
+                      📜 {tr(currentLang, 'viewCert')}
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs text-[#3E5C76] italic">
+                    {tr(currentLang, 'orgNoCert')}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => openDocPreview(o.name, [o.certFile])}
-                    className="button-glass-tactile text-xs h-8 px-3.5"
-                  >
-                    📜 {tr(currentLang, 'viewCert')}
-                  </button>
-                </>
-              ) : (
-                <span className="text-xs text-[#3E5C76] italic">
-                  {tr(currentLang, 'orgNoCert')}
-                </span>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
+                )}
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
 
       <WorkspaceModal
         isOpen={modalOpen}
@@ -348,10 +358,39 @@ export function StudentOrganizationsPage() {
             </label>
             <input
               type="file"
+              multiple
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
+              onChange={(e) => {
+                const picked = Array.from(e.target.files || []);
+                if (picked.length > 0) {
+                  setEvidenceFiles((prev) => [...prev, ...picked]);
+                }
+              }}
               className="input-glass pt-2 text-xs"
             />
+            {evidenceFiles.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {evidenceFiles.map((f, idx) => (
+                  <span
+                    key={`${f.name}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F4FA] border border-[#96D4F2] text-[11px] font-medium text-[#0B253A]"
+                  >
+                    📎 {f.name}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEvidenceFiles((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        )
+                      }
+                      className="text-[#BE123C] font-bold hover:opacity-75 cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2.5 pt-2">
