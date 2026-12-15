@@ -247,7 +247,7 @@ export function PortfolioShell() {
                   className="p-2 rounded-xl bg-white/95 hover:bg-white border border-[#B8DFF2] hover:border-[#005EA8] shadow-sm transition flex flex-col items-center justify-center shrink-0 group cursor-pointer"
                 >
                   <div className="p-1 rounded-lg bg-white border border-[#D8F3FF]">
-                    <QrCodeSvg sizeClass="w-12 h-12" />
+                    <QrCodeSvg value={portfolioUrl} sizeClass="w-12 h-12" />
                   </div>
                   <span className="text-[10px] font-semibold text-[#005EA8] group-hover:underline mt-1 leading-none">
                     {tr(currentLang, 'portQrLabel')}
