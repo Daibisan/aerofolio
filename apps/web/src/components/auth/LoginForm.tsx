@@ -1,73 +1,54 @@
 import { useState, type FormEvent } from 'react';
 import { useApp } from '../../context/AppContext';
 import { translations } from '../../i18n/dictionary';
+import { ApiError } from '../../services/api';
 
 interface LoginFormProps {
   onSwitchToRegister: () => void;
 }
 
 export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
-  const { currentLang, closeAuthModal, enterRoleWorkspace, showToast } =
-    useApp();
+  const { currentLang, loginUser, showToast } = useApp();
   const t = translations[currentLang];
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const emailVal = email.trim().toLowerCase();
+    setErrorMessage(null);
 
-    if (
-      (emailVal === '1' && password === '1') ||
-      (emailVal === 'mhs@gmail.com' && password === '123')
-    ) {
-      setHasError(false);
-      closeAuthModal();
-      enterRoleWorkspace('student');
+    try {
+      setSubmitting(true);
+      await loginUser(email.trim(), password);
       showToast(
         currentLang === 'id'
-          ? 'Berhasil masuk sebagai Mahasiswa (April Madani).'
-          : 'Logged in as Student (April Madani).'
+          ? 'Berhasil masuk ke sistem.'
+          : 'Successfully signed in.'
       );
-    } else if (
-      (emailVal === '2' && password === '2') ||
-      (emailVal === 'admin@gmail.com' && password === 'admin')
-    ) {
-      setHasError(false);
-      closeAuthModal();
-      enterRoleWorkspace('admin');
-      showToast(
-        currentLang === 'id'
-          ? 'Berhasil masuk sebagai Admin Verifikator Kampus.'
-          : 'Logged in as Campus Admin Verifier.'
-      );
-    } else {
-      setHasError(true);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage(
+          currentLang === 'id'
+            ? 'Gagal terhubung ke server. Pastikan backend berjalan di port 3000.'
+            : 'Failed to connect to server. Please ensure the backend is running.'
+        );
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {hasError && (
+      {errorMessage && (
         <div className="p-3 rounded-xl bg-[#FFE4E6] border border-[#FDA4AF] text-xs text-[#881337] font-medium">
-          {currentLang === 'id' ? (
-            <>
-              E-mail atau kata sandi tidak sesuai. Gunakan{' '}
-              <strong>mhs@gmail.com</strong> (sandi: <strong>123</strong>)
-              untuk Mahasiswa atau <strong>admin@gmail.com</strong> (sandi:{' '}
-              <strong>admin</strong>) untuk Admin.
-            </>
-          ) : (
-            <>
-              Invalid email or password. Use <strong>mhs@gmail.com</strong> (pw:{' '}
-              <strong>123</strong>) for Student or{' '}
-              <strong>admin@gmail.com</strong> (pw: <strong>admin</strong>)
-              for Admin.
-            </>
-          )}
+          {errorMessage}
         </div>
       )}
 
@@ -80,7 +61,7 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         </label>
         <input
           id="login-email"
-          type="text"
+          type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -118,8 +99,16 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
       </div>
 
       <div className="pt-1">
-        <button type="submit" className="button-primary w-full">
-          {t.loginSubmitBtn}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="button-primary w-full"
+        >
+          {submitting
+            ? currentLang === 'id'
+              ? 'Memproses...'
+              : 'Signing in...'
+            : t.loginSubmitBtn}
         </button>
       </div>
 
