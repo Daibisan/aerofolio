@@ -55,6 +55,12 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 - **Public Portfolios & Live Asset Previews:** Connected directory listings (`GET /api/portfolios`), student portfolio views (`GET /api/portfolios/:nim`), and `DocumentPreviewModal` to render live PDF and image assets served from `/uploads/...`.
 - **Student Portal & Admin Verification Workflows:** Wired student profile updates, avatar uploads, portfolio visibility toggles, and `multipart/form-data` CRUD for achievements, organizations, trainings, and community services, alongside admin analytics (`GET /api/admin/dashboard`) and verification actions (`verify`/`reject`).
 
+### Stage 9: Layout Refinements, Pagination & UX Polish
+- **Landing Page & Scroll Alignment:** Fixed `#explore-portfolios` section spacing, sticky Prodi filter bar positioning, smooth wheel scroll transitions, and reduced top padding across directory, student, and admin main containers.
+- **Sticky Footer & Shell Framing:** Resolved floating footer layout issues on short-content views across public, student, and admin shells.
+- **Consistent Pagination System:** Standardized pagination rules and layout across `DirectorySection` (using `ITEMS_PER_PAGE`), `StudentOrganizationsPage`, `StudentCommunityPage`, `StudentAchievementsPage`, `StudentTrainingsPage`, and `AdminVerificationsPage`.
+- **Multi-File Evidence & Admin Code Organization:** Updated evidence handling across student pages to consistently support multiple supporting files, corrected annual trend chart data rendering in `AdminDashboardPage`, and reorganized `AdminVerificationsPage` for cleaner readability and maintainability.
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`
