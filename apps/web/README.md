@@ -40,6 +40,14 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 - **Admin Portal & Verification UX Parity:** Audited `AdminShell`, `AdminDashboardPage`, and `AdminVerificationsPage` against `prototype_hifi.html`—confirming top-navbar pending counter badges, unified `card-aero-main` headers, KPI orb cards, adaptive multi-file certificate previews, and automatic verification modal state restoration when returning from a student's public portfolio.
 - **TypeScript & Production Bundle Verification:** Validated strict TypeScript compilation (`pnpm --filter web exec tsc --noEmit`) and zero-error Vite production bundling (`pnpm --filter web build`) with full 1:1 visual parity confirmed in browser.
 
+### Stage 7: URL Routing & Role-Based Route Protection
+- **Router Setup (`react-router-dom`):** Installed `react-router-dom` and wrapped `<App />` with `<BrowserRouter>` in `src/main.tsx`, replacing manual state-based shell switching with declarative URL routing in `src/router/AppRoutes.tsx`.
+- **Role-Based Authorization (`src/router/ProtectedRoute.tsx`):** Implemented route guards protecting `/student/*` and `/admin/*` workspaces based on `currentRole` (persisted via `sessionStorage`), redirecting unauthenticated users to `/` and preventing cross-role URL access.
+- **Nested Workspace Layouts & NavLinks:** Refactored `StudentShell` and `AdminShell` to use `<NavLink>` active states and `<Outlet />` sub-routes (`/student/dashboard`, `/student/achievements`, `/student/organizations`, `/student/trainings`, `/student/community`, `/student/profile`, `/admin/dashboard`, `/admin/verifications`).
+- **Dynamic Portfolio & Query-Synced Verification Modal:**
+  - Updated `PortfolioShell` to resolve student profiles via `/portfolio/:nim` (`useParams`) with real origin URLs for QR codes and history-aware back navigation (`navigate(-1)`).
+  - Synced the admin document inspection modal in `AdminVerificationsPage` with `?review=<id>` (`useSearchParams`) so the verification modal automatically restores when returning from a student's portfolio preview.
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`

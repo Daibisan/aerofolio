@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { Achievement, AchievementStatus } from '../../types/aerofolio';
 import { useApp } from '../../context/AppContext';
 import {
@@ -22,12 +23,11 @@ export function AdminVerificationsPage() {
     achievements,
     setAchievements,
     openPortfolioPage,
-    verificationResumeState,
-    setVerificationResumeState,
     openDocPreview,
     showToast,
   } = useApp();
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabFilter>('all');
   const [search, setSearch] = useState('');
   const [prodiFilter, setProdiFilter] = useState('all');
@@ -35,25 +35,16 @@ export function AdminVerificationsPage() {
   const [yearFilter, setYearFilter] = useState('all');
   const [page, setPage] = useState(1);
 
-  const [selectedAch, setSelectedAch] = useState<Achievement | null>(null);
+  const reviewId = searchParams.get('review');
+  const selectedAch = useMemo(
+    () =>
+      reviewId ? achievements.find((a) => a.id === reviewId) || null : null,
+    [reviewId, achievements]
+  );
+
   const [activeFileIdx, setActiveFileIdx] = useState(0);
   const [rejectNote, setRejectNote] = useState('');
   const [rejectError, setRejectError] = useState(false);
-
-  // Buka kembali pop-up verifikasi otomatis saat kembali dari halaman portofolio
-  useEffect(() => {
-    if (!verificationResumeState) return;
-    const target = achievements.find(
-      (a) => a.id === verificationResumeState.achievementId
-    );
-    if (target) {
-      setSelectedAch(target);
-      setActiveFileIdx(verificationResumeState.activeFileIdx);
-      setRejectNote(verificationResumeState.rejectNote);
-      setRejectError(false);
-    }
-    setVerificationResumeState(null);
-  }, [verificationResumeState, achievements, setVerificationResumeState]);
 
   const label = (key: string, fallback: string, ...args: unknown[]) => {
     const res = tr(currentLang, key as never, ...(args as never[]));
@@ -111,22 +102,20 @@ export function AdminVerificationsPage() {
   );
 
   const openInspectModal = (ach: Achievement) => {
-    setSelectedAch(ach);
     setActiveFileIdx(0);
     setRejectNote(ach.rejectionReason || '');
     setRejectError(false);
+    setSearchParams({ review: ach.id }, { replace: true });
+  };
+
+  const closeInspectModal = () => {
+    setSearchParams({}, { replace: true });
   };
 
   const handleOpenStudentPortfolio = (ach: Achievement) => {
     const targetPortfolio = portfolios.find(
       (p) => p.nim === ach.nim || p.name === ach.studentName
     );
-    setVerificationResumeState({
-      achievementId: ach.id,
-      activeFileIdx,
-      rejectNote,
-    });
-    setSelectedAch(null);
     openPortfolioPage(targetPortfolio ? targetPortfolio.nim : ach.nim);
   };
 
@@ -160,7 +149,7 @@ export function AdminVerificationsPage() {
           : 'Submission rejected and note sent to student.'
     );
 
-    setSelectedAch(null);
+    closeInspectModal();
   };
 
   const tabs: { id: TabFilter; label: string }[] = [
@@ -184,7 +173,8 @@ export function AdminVerificationsPage() {
       ? selectedAch.files
       : ['Sertifikat_Resmi.pdf']
     : [];
-  const currentFileName = activeFiles[activeFileIdx] || activeFiles[0] || '';
+  const safeFileIdx = Math.min(activeFileIdx, Math.max(0, activeFiles.length - 1));
+  const currentFileName = activeFiles[safeFileIdx] || '';
   const isImageFile = /\.(jpg|jpeg|png|webp)$/i.test(currentFileName);
   const useGridFiles = activeFiles.length >= 3;
 
@@ -398,7 +388,7 @@ export function AdminVerificationsPage() {
         isOpen={Boolean(selectedAch)}
         title={tr(currentLang, 'admModalTitle')}
         maxWidthClass="max-w-[780px]"
-        onClose={() => setSelectedAch(null)}
+        onClose={closeInspectModal}
       >
         {selectedAch && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
@@ -411,7 +401,7 @@ export function AdminVerificationsPage() {
                     openDocPreview(
                       selectedAch.title,
                       activeFiles,
-                      activeFileIdx
+                      safeFileIdx
                     )
                   }
                   className="text-[11px] font-semibold text-[#005EA8] hover:underline cursor-pointer"
@@ -456,7 +446,7 @@ export function AdminVerificationsPage() {
                 </div>
               </div>
 
-              {/* Daftar File Sertifikat (1 kolom untuk 1–2 file, grid 2 kolom + scroll untuk >=3 file) */}
+              {/* Daftar File Sertifikat */}
               <div
                 className={`grid gap-1.5 ${
                   useGridFiles
@@ -465,7 +455,7 @@ export function AdminVerificationsPage() {
                 }`}
               >
                 {activeFiles.map((f, idx) => {
-                  const isActive = idx === activeFileIdx;
+                  const isActive = idx === safeFileIdx;
                   return (
                     <button
                       key={`${f}-${idx}`}

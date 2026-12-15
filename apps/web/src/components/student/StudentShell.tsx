@@ -1,51 +1,31 @@
+import { NavLink, Outlet } from "react-router-dom";
 import type { StudentPage } from "../../types/aerofolio";
 import { useApp } from "../../context/AppContext";
 import { translations } from "../../i18n/dictionary";
 import { AppHeader } from "../common/AppHeader";
 import { AppFooter } from "../common/AppFooter";
-import { StudentDashboardPage } from "./StudentDashboardPage";
-import { StudentAchievementsPage } from "./StudentAchievementsPage";
-import { StudentOrganizationsPage } from "./StudentOrganizationsPage";
-import { StudentTrainingsPage } from "./StudentTrainingsPage";
-import { StudentCommunityPage } from "./StudentCommunityPage";
-import { StudentProfilePage } from "./StudentProfilePage";
 
 export function StudentShell() {
-    const {
-        currentLang,
-        currentStudentPage,
-        setCurrentStudentPage,
-        returnToLandingPage,
-        logoutSession,
-    } = useApp();
+    const { currentLang, returnToLandingPage, logoutSession } = useApp();
 
     const t = translations[currentLang];
 
-    const navItems: { id: StudentPage; label: string }[] = [
-        { id: "dashboard", label: t.navStuDashboard },
-        { id: "achievements", label: t.navStuAchievements },
-        { id: "organizations", label: t.navStuOrganizations },
-        { id: "trainings", label: t.navStuTrainings },
-        { id: "community", label: t.navStuCommunity },
-        { id: "profile", label: t.navStuProfile },
+    const navItems: { id: StudentPage; to: string; label: string }[] = [
+        { id: "dashboard", to: "/student/dashboard", label: t.navStuDashboard },
+        {
+            id: "achievements",
+            to: "/student/achievements",
+            label: t.navStuAchievements,
+        },
+        {
+            id: "organizations",
+            to: "/student/organizations",
+            label: t.navStuOrganizations,
+        },
+        { id: "trainings", to: "/student/trainings", label: t.navStuTrainings },
+        { id: "community", to: "/student/community", label: t.navStuCommunity },
+        { id: "profile", to: "/student/profile", label: t.navStuProfile },
     ];
-
-    const renderPage = () => {
-        switch (currentStudentPage) {
-            case "achievements":
-                return <StudentAchievementsPage />;
-            case "organizations":
-                return <StudentOrganizationsPage />;
-            case "trainings":
-                return <StudentTrainingsPage />;
-            case "community":
-                return <StudentCommunityPage />;
-            case "profile":
-                return <StudentProfilePage />;
-            default:
-                return <StudentDashboardPage />;
-        }
-    };
 
     return (
         <div id="student-shell" className="min-h-screen flex flex-col">
@@ -56,18 +36,17 @@ export function StudentShell() {
                 centerNav={
                     <nav className="hidden lg:flex items-center gap-1.5">
                         {navItems.map((item) => (
-                            <button
+                            <NavLink
                                 key={item.id}
-                                type="button"
-                                onClick={() => setCurrentStudentPage(item.id)}
-                                className={`nav-workspace-pill ${
-                                    currentStudentPage === item.id
-                                        ? "nav-workspace-pill-active"
-                                        : ""
-                                }`}
+                                to={item.to}
+                                className={({ isActive }) =>
+                                    `nav-workspace-pill ${
+                                        isActive ? "nav-workspace-pill-active" : ""
+                                    }`
+                                }
                             >
                                 {item.label}
-                            </button>
+                            </NavLink>
                         ))}
                     </nav>
                 }
@@ -85,24 +64,23 @@ export function StudentShell() {
             <div className="lg:hidden sticky top-16 z-30 bg-white/85 backdrop-blur-md border-b border-[#B8DFF2] px-4 py-2 overflow-x-auto">
                 <div className="flex items-center gap-1.5 min-w-max">
                     {navItems.map((item) => (
-                        <button
+                        <NavLink
                             key={item.id}
-                            type="button"
-                            onClick={() => setCurrentStudentPage(item.id)}
-                            className={`nav-workspace-pill text-xs ${
-                                currentStudentPage === item.id
-                                    ? "nav-workspace-pill-active"
-                                    : ""
-                            }`}
+                            to={item.to}
+                            className={({ isActive }) =>
+                                `nav-workspace-pill text-xs ${
+                                    isActive ? "nav-workspace-pill-active" : ""
+                                }`
+                            }
                         >
                             {item.label}
-                        </button>
+                        </NavLink>
                     ))}
                 </div>
             </div>
 
             <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-22 lg:pt-24 pb-12">
-                {renderPage()}
+                <Outlet />
             </main>
 
             <AppFooter />
