@@ -78,7 +78,7 @@ export function StudentCommunityPage() {
 
   const openModal = (item?: CommunityWithDates) => {
     if (item) {
-      setEditingId(item.id);
+      setEditingId(item.id ?? null);
       setTitle(item.title);
       setStartDate(item.startDate || '');
       setEndDate(item.endDate || '');

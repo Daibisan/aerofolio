@@ -74,7 +74,7 @@ export function StudentOrganizationsPage() {
   const openModal = (org?: OrgWithYears) => {
     if (org) {
       const parsed = parseOrganizationPeriod(org);
-      setEditingId(org.id);
+      setEditingId(org.id ?? null);
       setName(org.name);
       setRole(org.role);
       setStartYear(parsed.startYear);

@@ -72,7 +72,7 @@ export function StudentTrainingsPage() {
 
   const openModal = (item?: TrainingWithDates) => {
     if (item) {
-      setEditingId(item.id);
+      setEditingId(item.id ?? null);
       setTitle(item.title);
       setOrganizer(item.organizer);
       setStartDate(item.startDate || '');
