@@ -23,7 +23,7 @@ describe("Student Organizations CRUD (/api/students/me/organizations)", () => {
     await Promise.all(createdFiles.map((f) => deleteLocalFile(f)));
   });
 
-  it("201 & 200: creates, lists, updates, and deletes organization", async () => {
+  it("201 & 200: creates, lists, updates, and deletes organization with multi-file evidence", async () => {
     const token = await registerStudent();
 
     const createRes = await request(app)
@@ -32,14 +32,19 @@ describe("Student Organizations CRUD (/api/students/me/organizations)", () => {
       .field("organization_name", "HIMTI")
       .field("role", "Ketua Divisi")
       .field("period", "2025 - 2026")
-      .attach("evidence", Buffer.from("pdf-org"), {
-        filename: "org.pdf",
+      .attach("evidence", Buffer.from("pdf-org-1"), {
+        filename: "org1.pdf",
+        contentType: "application/pdf",
+      })
+      .attach("evidence", Buffer.from("pdf-org-2"), {
+        filename: "org2.pdf",
         contentType: "application/pdf",
       });
 
     expect(createRes.status).toBe(201);
+    expect(createRes.body.data.evidence_urls).toHaveLength(2);
     const id = createRes.body.data.id as string;
-    createdFiles.push(createRes.body.data.evidence_url as string);
+    createdFiles.push(...(createRes.body.data.evidence_urls as string[]));
 
     const listRes = await request(app)
       .get("/api/students/me/organizations")
@@ -53,6 +58,7 @@ describe("Student Organizations CRUD (/api/students/me/organizations)", () => {
       .field("role", "Ketua Umum");
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.role).toBe("Ketua Umum");
+    expect(patchRes.body.data.evidence_urls).toHaveLength(2);
 
     const deleteRes = await request(app)
       .delete(`/api/students/me/organizations/${id}`)
@@ -71,6 +77,8 @@ describe("Student Organizations CRUD (/api/students/me/organizations)", () => {
       .field("role", "Staff")
       .field("period", "2025 - 2026");
 
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.data.evidence_urls).toEqual([]);
     const id = createRes.body.data.id as string;
 
     const forbiddenRes = await request(app)

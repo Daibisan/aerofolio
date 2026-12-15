@@ -23,7 +23,7 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
     await Promise.all(createdFiles.map((f) => deleteLocalFile(f)));
   });
 
-  it("201 & 200: creates, lists, updates, and deletes community service", async () => {
+  it("201 & 200: creates, lists, updates, and deletes community service with multi-file evidence", async () => {
     const token = await registerStudent();
 
     const createRes = await request(app)
@@ -32,14 +32,19 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
       .field("title", "Pelatihan Literasi Digital UMKM")
       .field("year", "2026")
       .field("description", "Pendampingan 30 UMKM")
-      .attach("evidence", Buffer.from("pdf-cs"), {
-        filename: "cs.pdf",
+      .attach("evidence", Buffer.from("pdf-cs-1"), {
+        filename: "cs1.pdf",
+        contentType: "application/pdf",
+      })
+      .attach("evidence", Buffer.from("pdf-cs-2"), {
+        filename: "cs2.pdf",
         contentType: "application/pdf",
       });
 
     expect(createRes.status).toBe(201);
+    expect(createRes.body.data.evidence_urls).toHaveLength(2);
     const id = createRes.body.data.id as string;
-    createdFiles.push(createRes.body.data.evidence_url as string);
+    createdFiles.push(...(createRes.body.data.evidence_urls as string[]));
 
     const listRes = await request(app)
       .get("/api/students/me/community-services")
@@ -53,6 +58,7 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
       .field("title", "Pelatihan Literasi Digital UMKM Lanjutan");
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.title).toBe("Pelatihan Literasi Digital UMKM Lanjutan");
+    expect(patchRes.body.data.evidence_urls).toHaveLength(2);
 
     const deleteRes = await request(app)
       .delete(`/api/students/me/community-services/${id}`)
@@ -70,6 +76,8 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
       .field("title", "Bakti Sosial")
       .field("year", "2026");
 
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.data.evidence_urls).toEqual([]);
     const id = createRes.body.data.id as string;
 
     const forbiddenRes = await request(app)

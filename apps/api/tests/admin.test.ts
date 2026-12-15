@@ -34,7 +34,7 @@ const registerStudentAndSubmitAchievement = async () => {
   return {
     studentToken,
     achievementId: achRes.body.data.id as string,
-    evidenceUrl: achRes.body.data.evidence_url as string,
+    evidenceUrls: achRes.body.data.evidence_urls as string[],
   };
 };
 
@@ -49,9 +49,9 @@ describe("Admin Dashboard & Verification (/api/admin)", () => {
     const noAuthRes = await request(app).get("/api/admin/dashboard");
     expect(noAuthRes.status).toBe(401);
 
-    const { studentToken, evidenceUrl } =
+    const { studentToken, evidenceUrls } =
       await registerStudentAndSubmitAchievement();
-    createdFiles.push(evidenceUrl);
+    createdFiles.push(...evidenceUrls);
 
     const studentRes = await request(app)
       .get("/api/admin/dashboard")
@@ -61,8 +61,8 @@ describe("Admin Dashboard & Verification (/api/admin)", () => {
 
   it("200: returns admin dashboard analytics", async () => {
     const adminToken = getAdminToken();
-    const { evidenceUrl } = await registerStudentAndSubmitAchievement();
-    createdFiles.push(evidenceUrl);
+    const { evidenceUrls } = await registerStudentAndSubmitAchievement();
+    createdFiles.push(...evidenceUrls);
 
     const res = await request(app)
       .get("/api/admin/dashboard")
@@ -78,9 +78,9 @@ describe("Admin Dashboard & Verification (/api/admin)", () => {
 
   it("200 & 400: lists pending achievements, verifies, and blocks duplicate verify", async () => {
     const adminToken = getAdminToken();
-    const { achievementId, evidenceUrl } =
+    const { achievementId, evidenceUrls } =
       await registerStudentAndSubmitAchievement();
-    createdFiles.push(evidenceUrl);
+    createdFiles.push(...evidenceUrls);
 
     const listRes = await request(app)
       .get("/api/admin/achievements?status=pending")
@@ -110,9 +110,9 @@ describe("Admin Dashboard & Verification (/api/admin)", () => {
 
   it("200, 400 & 404: rejects achievement with reason and validates errors", async () => {
     const adminToken = getAdminToken();
-    const { achievementId, evidenceUrl } =
+    const { achievementId, evidenceUrls } =
       await registerStudentAndSubmitAchievement();
-    createdFiles.push(evidenceUrl);
+    createdFiles.push(...evidenceUrls);
 
     // Missing/short rejection_reason -> 400
     const badRejectRes = await request(app)
