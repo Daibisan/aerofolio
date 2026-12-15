@@ -15,6 +15,11 @@ const getStudentProfileId = (req: Request): string => {
   return studentProfileId;
 };
 
+const getUploadedFilenames = (req: Request): string[] => {
+  if (!Array.isArray(req.files)) return [];
+  return req.files.map((file) => file.filename);
+};
+
 export const listOrganizations = async (req: Request, res: Response) => {
   const query = res.locals.query as PaginationQuery;
   const result = await organizationService.listOrganizations(
@@ -33,7 +38,7 @@ export const createOrganization = async (req: Request, res: Response) => {
   const data = await organizationService.createOrganization(
     getStudentProfileId(req),
     req.body as CreateOrganizationInput,
-    req.file?.filename,
+    getUploadedFilenames(req),
   );
 
   res.status(201).json({
@@ -48,7 +53,7 @@ export const updateOrganization = async (req: Request, res: Response) => {
     getStudentProfileId(req),
     String(req.params.id),
     req.body as UpdateOrganizationInput,
-    req.file?.filename,
+    getUploadedFilenames(req),
   );
 
   res.status(200).json({

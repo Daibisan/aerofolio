@@ -15,6 +15,11 @@ const getStudentProfileId = (req: Request): string => {
   return studentProfileId;
 };
 
+const getUploadedFilenames = (req: Request): string[] => {
+  if (!Array.isArray(req.files)) return [];
+  return req.files.map((file) => file.filename);
+};
+
 export const listAchievements = async (req: Request, res: Response) => {
   const query = res.locals.query as AchievementQuery;
   const result = await achievementService.listAchievements(
@@ -30,16 +35,18 @@ export const listAchievements = async (req: Request, res: Response) => {
 };
 
 export const createAchievement = async (req: Request, res: Response) => {
-  if (!req.file) {
+  const filenames = getUploadedFilenames(req);
+
+  if (filenames.length === 0) {
     throw new AppError("Validation Error", 400, [
-      { field: "evidence", message: "Evidence file is required" },
+      { field: "evidence", message: "At least 1 evidence file is required" },
     ]);
   }
 
   const data = await achievementService.createAchievement(
     getStudentProfileId(req),
     req.body as CreateAchievementInput,
-    req.file.filename,
+    filenames,
   );
 
   res.status(201).json({
@@ -50,11 +57,13 @@ export const createAchievement = async (req: Request, res: Response) => {
 };
 
 export const updateAchievement = async (req: Request, res: Response) => {
+  const filenames = getUploadedFilenames(req);
+
   const data = await achievementService.updateAchievement(
     getStudentProfileId(req),
     String(req.params.id),
     req.body as UpdateAchievementInput,
-    req.file?.filename,
+    filenames,
   );
 
   res.status(200).json({
