@@ -15,6 +15,11 @@ const getStudentProfileId = (req: Request): string => {
   return studentProfileId;
 };
 
+const getUploadedFilenames = (req: Request): string[] => {
+  if (!Array.isArray(req.files)) return [];
+  return req.files.map((file) => file.filename);
+};
+
 export const listTrainings = async (req: Request, res: Response) => {
   const query = res.locals.query as PaginationQuery;
   const result = await trainingService.listTrainings(
@@ -33,7 +38,7 @@ export const createTraining = async (req: Request, res: Response) => {
   const data = await trainingService.createTraining(
     getStudentProfileId(req),
     req.body as CreateTrainingInput,
-    req.file?.filename,
+    getUploadedFilenames(req),
   );
 
   res.status(201).json({
@@ -48,7 +53,7 @@ export const updateTraining = async (req: Request, res: Response) => {
     getStudentProfileId(req),
     String(req.params.id),
     req.body as UpdateTrainingInput,
-    req.file?.filename,
+    getUploadedFilenames(req),
   );
 
   res.status(200).json({

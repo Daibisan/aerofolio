@@ -24,14 +24,14 @@ router.use(requireAuth, authorize("student"));
 router.get("/", validate({ query: paginationQuerySchema }), listTrainings);
 router.post(
   "/",
-  uploadEvidence.single("evidence"),
+  uploadEvidence.array("evidence", 5),
   validate({ body: createTrainingSchema }),
   createTraining,
 );
 router.patch(
   "/:id",
   validate({ params: uuidParamSchema }),
-  uploadEvidence.single("evidence"),
+  uploadEvidence.array("evidence", 5),
   validate({ body: updateTrainingSchema }),
   updateTraining,
 );

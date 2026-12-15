@@ -13,7 +13,7 @@ const formatCommunityService = (item: {
   name: string;
   event_date: Date;
   description: string | null;
-  evidence_url: string;
+  evidence_urls: string[];
   created_at: Date;
   updated_at: Date;
 }) => ({
@@ -21,7 +21,7 @@ const formatCommunityService = (item: {
   title: item.name,
   year: item.event_date.getFullYear(),
   description: item.description,
-  evidence_url: item.evidence_url || null,
+  evidence_urls: item.evidence_urls,
   created_at: item.created_at,
   updated_at: item.updated_at,
 });
@@ -61,9 +61,11 @@ const listCommunityServices = async (
 const createCommunityService = async (
   studentProfileId: string,
   input: CreateCommunityServiceInput,
-  filename?: string,
+  filenames: string[] = [],
 ) => {
-  const evidenceUrl = filename ? `/uploads/community-services/${filename}` : "";
+  const evidenceUrls = filenames.map(
+    (name) => `/uploads/community-services/${name}`,
+  );
 
   const created = await prisma.studentCommunityService.create({
     data: {
@@ -71,7 +73,7 @@ const createCommunityService = async (
       name: input.title,
       event_date: new Date(`${input.year}-01-01`),
       description: input.description ?? null,
-      evidence_url: evidenceUrl,
+      evidence_urls: evidenceUrls,
     },
   });
 
@@ -82,29 +84,40 @@ const updateCommunityService = async (
   studentProfileId: string,
   id: string,
   input: UpdateCommunityServiceInput,
-  filename?: string,
+  newFilenames: string[] = [],
 ) => {
-  const newEvidenceUrl = filename
-    ? `/uploads/community-services/${filename}`
-    : undefined;
+  const newEvidenceUrls = newFilenames.map(
+    (name) => `/uploads/community-services/${name}`,
+  );
 
   const existing = await prisma.studentCommunityService.findUnique({
     where: { id },
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
   if (!existing) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Community service not found", 404);
   }
 
   if (existing.student_profile_id !== studentProfileId) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Forbidden", 403);
+  }
+
+  const removeSet = new Set(input.remove_evidence_urls ?? []);
+  const keptUrls = existing.evidence_urls.filter((url) => !removeSet.has(url));
+  const finalEvidenceUrls = [...keptUrls, ...newEvidenceUrls];
+
+  if (finalEvidenceUrls.length > 5) {
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
+    throw new AppError("Validation Error", 400, [
+      { field: "evidence", message: "Maximum 5 evidence files allowed" },
+    ]);
   }
 
   const updated = await prisma.studentCommunityService.update({
@@ -115,12 +128,13 @@ const updateCommunityService = async (
         ? { event_date: new Date(`${input.year}-01-01`) }
         : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(newEvidenceUrl !== undefined ? { evidence_url: newEvidenceUrl } : {}),
+      evidence_urls: finalEvidenceUrls,
     },
   });
 
-  if (newEvidenceUrl && existing.evidence_url) {
-    await deleteLocalFile(existing.evidence_url);
+  const removedUrls = existing.evidence_urls.filter((url) => removeSet.has(url));
+  if (removedUrls.length > 0) {
+    await Promise.all(removedUrls.map((url) => deleteLocalFile(url)));
   }
 
   return formatCommunityService(updated);
@@ -132,7 +146,7 @@ const deleteCommunityService = async (studentProfileId: string, id: string) => {
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
@@ -145,7 +159,7 @@ const deleteCommunityService = async (studentProfileId: string, id: string) => {
   }
 
   await prisma.studentCommunityService.delete({ where: { id } });
-  await deleteLocalFile(existing.evidence_url);
+  await Promise.all(existing.evidence_urls.map((url) => deleteLocalFile(url)));
 };
 
 export const communityServiceService = {

@@ -15,6 +15,11 @@ const getStudentProfileId = (req: Request): string => {
   return studentProfileId;
 };
 
+const getUploadedFilenames = (req: Request): string[] => {
+  if (!Array.isArray(req.files)) return [];
+  return req.files.map((file) => file.filename);
+};
+
 export const listCommunityServices = async (req: Request, res: Response) => {
   const query = res.locals.query as PaginationQuery;
   const result = await communityServiceService.listCommunityServices(
@@ -33,7 +38,7 @@ export const createCommunityService = async (req: Request, res: Response) => {
   const data = await communityServiceService.createCommunityService(
     getStudentProfileId(req),
     req.body as CreateCommunityServiceInput,
-    req.file?.filename,
+    getUploadedFilenames(req),
   );
 
   res.status(201).json({
@@ -48,7 +53,7 @@ export const updateCommunityService = async (req: Request, res: Response) => {
     getStudentProfileId(req),
     String(req.params.id),
     req.body as UpdateCommunityServiceInput,
-    req.file?.filename,
+    getUploadedFilenames(req),
   );
 
   res.status(200).json({

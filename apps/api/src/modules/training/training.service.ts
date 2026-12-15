@@ -13,7 +13,7 @@ const formatTraining = (item: {
   name: string;
   organizer: string;
   membership_period: string;
-  evidence_url: string;
+  evidence_urls: string[];
   created_at: Date;
   updated_at: Date;
 }) => ({
@@ -21,7 +21,7 @@ const formatTraining = (item: {
   title: item.name,
   organizer: item.organizer,
   year: Number.parseInt(item.membership_period, 10) || item.created_at.getFullYear(),
-  evidence_url: item.evidence_url || null,
+  evidence_urls: item.evidence_urls,
   created_at: item.created_at,
   updated_at: item.updated_at,
 });
@@ -58,9 +58,9 @@ const listTrainings = async (studentProfileId: string, query: PaginationQuery) =
 const createTraining = async (
   studentProfileId: string,
   input: CreateTrainingInput,
-  filename?: string,
+  filenames: string[] = [],
 ) => {
-  const evidenceUrl = filename ? `/uploads/trainings/${filename}` : "";
+  const evidenceUrls = filenames.map((name) => `/uploads/trainings/${name}`);
 
   const created = await prisma.studentTraining.create({
     data: {
@@ -68,7 +68,7 @@ const createTraining = async (
       name: input.title,
       organizer: input.organizer,
       membership_period: String(input.year),
-      evidence_url: evidenceUrl,
+      evidence_urls: evidenceUrls,
     },
   });
 
@@ -79,27 +79,40 @@ const updateTraining = async (
   studentProfileId: string,
   id: string,
   input: UpdateTrainingInput,
-  filename?: string,
+  newFilenames: string[] = [],
 ) => {
-  const newEvidenceUrl = filename ? `/uploads/trainings/${filename}` : undefined;
+  const newEvidenceUrls = newFilenames.map(
+    (name) => `/uploads/trainings/${name}`,
+  );
 
   const existing = await prisma.studentTraining.findUnique({
     where: { id },
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
   if (!existing) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Training not found", 404);
   }
 
   if (existing.student_profile_id !== studentProfileId) {
-    if (newEvidenceUrl) await deleteLocalFile(newEvidenceUrl);
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
     throw new AppError("Forbidden", 403);
+  }
+
+  const removeSet = new Set(input.remove_evidence_urls ?? []);
+  const keptUrls = existing.evidence_urls.filter((url) => !removeSet.has(url));
+  const finalEvidenceUrls = [...keptUrls, ...newEvidenceUrls];
+
+  if (finalEvidenceUrls.length > 5) {
+    await Promise.all(newEvidenceUrls.map((url) => deleteLocalFile(url)));
+    throw new AppError("Validation Error", 400, [
+      { field: "evidence", message: "Maximum 5 evidence files allowed" },
+    ]);
   }
 
   const updated = await prisma.studentTraining.update({
@@ -108,12 +121,13 @@ const updateTraining = async (
       ...(input.title !== undefined ? { name: input.title } : {}),
       ...(input.organizer !== undefined ? { organizer: input.organizer } : {}),
       ...(input.year !== undefined ? { membership_period: String(input.year) } : {}),
-      ...(newEvidenceUrl !== undefined ? { evidence_url: newEvidenceUrl } : {}),
+      evidence_urls: finalEvidenceUrls,
     },
   });
 
-  if (newEvidenceUrl && existing.evidence_url) {
-    await deleteLocalFile(existing.evidence_url);
+  const removedUrls = existing.evidence_urls.filter((url) => removeSet.has(url));
+  if (removedUrls.length > 0) {
+    await Promise.all(removedUrls.map((url) => deleteLocalFile(url)));
   }
 
   return formatTraining(updated);
@@ -125,7 +139,7 @@ const deleteTraining = async (studentProfileId: string, id: string) => {
     select: {
       id: true,
       student_profile_id: true,
-      evidence_url: true,
+      evidence_urls: true,
     },
   });
 
@@ -138,7 +152,7 @@ const deleteTraining = async (studentProfileId: string, id: string) => {
   }
 
   await prisma.studentTraining.delete({ where: { id } });
-  await deleteLocalFile(existing.evidence_url);
+  await Promise.all(existing.evidence_urls.map((url) => deleteLocalFile(url)));
 };
 
 export const trainingService = {
