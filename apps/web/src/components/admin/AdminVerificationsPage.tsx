@@ -402,7 +402,7 @@ export function AdminVerificationsPage() {
                 )}
             </section>
 
-            {filtered.length > 1 && (
+            {filtered.length > ITEMS_PER_PAGE && (
                 <div className="flex items-center justify-center gap-2">
                     <button
                         type="button"

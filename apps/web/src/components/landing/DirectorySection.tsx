@@ -126,7 +126,7 @@ export function DirectorySection() {
         </div>
       </div>
 
-      {pageItems.length > 1 && (
+      {pageItems.length > ITEMS_PER_PAGE && (
         <PaginationBar
           currentPage={safePage}
           totalPages={totalPages}

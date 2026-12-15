@@ -331,7 +331,7 @@ export function StudentAchievementsPage() {
         )}
       </section>
 
-      {myAchievements.length > 1 && (
+      {myAchievements.length > ITEMS_PER_PAGE && (
         <div className="flex items-center justify-center gap-2">
           <button
             type="button"
