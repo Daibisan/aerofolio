@@ -135,7 +135,7 @@ const listAchievements = async (query: AdminAchievementsQuery) => {
     year: item.year,
     rank_obtained: item.rank_obtained,
     description: null,
-    evidence_url: item.evidence_url,
+    evidence_urls: item.evidence_urls,
     status: item.status,
     rejection_reason: item.rejection_reason,
     created_at: item.created_at,

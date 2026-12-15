@@ -107,7 +107,7 @@ const getPublicPortfolioByNim = async (nim: string) => {
       level: a.level,
       organizer: a.organizer,
       year: a.year,
-      evidence_url: a.evidence_url,
+      evidence_urls: a.evidence_urls,
     })),
     organizations: profile.organizations.map((o) => ({
       id: o.id,
@@ -115,21 +115,21 @@ const getPublicPortfolioByNim = async (nim: string) => {
       role: o.position,
       period: o.membership_period,
       description: o.description,
-      evidence_url: o.evidence_url,
+      evidence_urls: o.evidence_urls,
     })),
     trainings: profile.trainings.map((t) => ({
       id: t.id,
       title: t.name,
       organizer: t.organizer,
       year: Number.parseInt(t.membership_period, 10) || t.created_at.getFullYear(),
-      evidence_url: t.evidence_url,
+      evidence_urls: t.evidence_urls,
     })),
     community_services: profile.community_services.map((cs) => ({
       id: cs.id,
       title: cs.name,
       year: cs.event_date.getFullYear(),
       description: cs.description,
-      evidence_url: cs.evidence_url,
+      evidence_urls: cs.evidence_urls,
     })),
   };
 };
