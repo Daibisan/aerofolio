@@ -1,30 +1,29 @@
+import { NavLink, Outlet } from 'react-router-dom';
 import type { AdminPage } from '../../types/aerofolio';
 import { useApp } from '../../context/AppContext';
 import { translations } from '../../i18n/dictionary';
 import { AppHeader } from '../common/AppHeader';
 import { AppFooter } from '../common/AppFooter';
-import { AdminDashboardPage } from './AdminDashboardPage';
-import { AdminVerificationsPage } from './AdminVerificationsPage';
 
 export function AdminShell() {
-  const {
-    currentLang,
-    achievements,
-    currentAdminPage,
-    setCurrentAdminPage,
-    returnToLandingPage,
-    logoutSession,
-  } = useApp();
+  const { currentLang, achievements, returnToLandingPage, logoutSession } =
+    useApp();
 
   const t = translations[currentLang];
   const pendingCount = achievements.filter(
     (a) => a.status === 'menunggu'
   ).length;
 
-  const navItems: { id: AdminPage; label: string; badge?: number }[] = [
-    { id: 'dashboard', label: t.navAdmDashboard },
+  const navItems: {
+    id: AdminPage;
+    to: string;
+    label: string;
+    badge?: number;
+  }[] = [
+    { id: 'dashboard', to: '/admin/dashboard', label: t.navAdmDashboard },
     {
       id: 'verifications',
+      to: '/admin/verifications',
       label: t.navAdmVerifications,
       badge: pendingCount,
     },
@@ -42,13 +41,14 @@ export function AdminShell() {
             aria-label="Admin Navigation"
           >
             {navItems.map((item) => (
-              <button
+              <NavLink
                 key={item.id}
-                type="button"
-                onClick={() => setCurrentAdminPage(item.id)}
-                className={`nav-workspace-pill ${
-                  currentAdminPage === item.id ? 'nav-workspace-pill-active' : ''
-                }`}
+                to={item.to}
+                className={({ isActive }) =>
+                  `nav-workspace-pill ${
+                    isActive ? 'nav-workspace-pill-active' : ''
+                  }`
+                }
               >
                 <span>{item.label}</span>
                 {typeof item.badge === 'number' && (
@@ -56,7 +56,7 @@ export function AdminShell() {
                     {item.badge}
                   </span>
                 )}
-              </button>
+              </NavLink>
             ))}
           </nav>
         }
@@ -74,13 +74,14 @@ export function AdminShell() {
       <div className="lg:hidden sticky top-16 z-30 bg-white/85 backdrop-blur-md border-b border-[#B8DFF2] px-4 py-2 overflow-x-auto">
         <div className="flex items-center gap-1.5 min-w-max">
           {navItems.map((item) => (
-            <button
+            <NavLink
               key={item.id}
-              type="button"
-              onClick={() => setCurrentAdminPage(item.id)}
-              className={`nav-workspace-pill text-xs ${
-                currentAdminPage === item.id ? 'nav-workspace-pill-active' : ''
-              }`}
+              to={item.to}
+              className={({ isActive }) =>
+                `nav-workspace-pill text-xs ${
+                  isActive ? 'nav-workspace-pill-active' : ''
+                }`
+              }
             >
               <span>{item.label}</span>
               {typeof item.badge === 'number' && (
@@ -88,17 +89,13 @@ export function AdminShell() {
                   {item.badge}
                 </span>
               )}
-            </button>
+            </NavLink>
           ))}
         </div>
       </div>
 
       <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-22 lg:pt-24 pb-12">
-        {currentAdminPage === 'verifications' ? (
-          <AdminVerificationsPage />
-        ) : (
-          <AdminDashboardPage />
-        )}
+        <Outlet />
       </main>
 
       <AppFooter />

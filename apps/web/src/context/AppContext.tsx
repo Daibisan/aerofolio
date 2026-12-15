@@ -6,6 +6,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import type {
   Language,
   UserRole,
@@ -43,21 +44,12 @@ export interface DocPreviewData {
   activeIdx: number;
 }
 
-export interface VerificationResumeState {
-  achievementId: string;
-  activeFileIdx: number;
-  rejectNote: string;
-}
-
 interface AppContextValue {
   currentLang: Language;
   setLanguage: (lang: Language) => void;
   currentRole: UserRole;
   activeShell: ActiveShell;
-  setActiveShell: (shell: ActiveShell) => void;
-  currentStudentPage: StudentPage;
   setCurrentStudentPage: (page: StudentPage) => void;
-  currentAdminPage: AdminPage;
   setCurrentAdminPage: (page: AdminPage) => void;
   authModalOpen: boolean;
   authModalMode: 'login' | 'register';
@@ -67,14 +59,9 @@ interface AppContextValue {
   logoutSession: () => void;
   returnToLandingPage: () => void;
   resumeRoleWorkspace: () => void;
-  activePreviewNim: string | null;
   previousShellBeforePortfolio: Exclude<ActiveShell, 'portfolio'>;
   openPortfolioPage: (nim: string) => void;
   closePortfolioPage: () => void;
-  verificationResumeState: VerificationResumeState | null;
-  setVerificationResumeState: React.Dispatch<
-    React.SetStateAction<VerificationResumeState | null>
-  >;
   portfolios: StudentPortfolio[];
   studentProfile: StudentProfileState;
   updateStudentProfile: (
@@ -104,28 +91,36 @@ interface AppContextValue {
   copyPortfolioLink: (url: string) => void;
 }
 
+const ROLE_STORAGE_KEY = 'aerofolio_demo_role';
+
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [currentLang, setCurrentLang] = useState<Language>('id');
-  const [currentRole, setCurrentRole] = useState<UserRole>(null);
-  const [activeShell, setActiveShell] = useState<ActiveShell>('public');
-  const [currentStudentPage, setCurrentStudentPage] =
-    useState<StudentPage>('dashboard');
-  const [currentAdminPage, setCurrentAdminPage] =
-    useState<AdminPage>('dashboard');
+  const [currentRole, setCurrentRole] = useState<UserRole>(() => {
+    const saved = sessionStorage.getItem(ROLE_STORAGE_KEY);
+    return saved === 'student' || saved === 'admin' ? saved : null;
+  });
+
+  const activeShell: ActiveShell = location.pathname.startsWith('/student')
+    ? 'student'
+    : location.pathname.startsWith('/admin')
+      ? 'admin'
+      : location.pathname.startsWith('/portfolio')
+        ? 'portfolio'
+        : 'public';
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>(
     'login'
   );
 
-  const [activePreviewNim, setActivePreviewNim] = useState<string | null>(null);
   const [previousShellBeforePortfolio, setPreviousShellBeforePortfolio] =
     useState<Exclude<ActiveShell, 'portfolio'>>('public');
-  const [verificationResumeState, setVerificationResumeState] =
-    useState<VerificationResumeState | null>(null);
-  const previousScrollYRef = useRef<number>(0);
+  const hasInAppPortfolioHistoryRef = useRef(false);
 
   const [studentProfile, setStudentProfile] = useState<StudentProfileState>(
     initialStudentProfile
@@ -146,6 +141,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [docPreview, setDocPreview] = useState<DocPreviewData | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | undefined>(undefined);
+
+  const updateRole = (role: UserRole) => {
+    setCurrentRole(role);
+    if (role) {
+      sessionStorage.setItem(ROLE_STORAGE_KEY, role);
+    } else {
+      sessionStorage.removeItem(ROLE_STORAGE_KEY);
+    }
+  };
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -190,6 +194,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [portfolios, achievements]
   );
 
+  const setCurrentStudentPage = (page: StudentPage) => {
+    navigate(`/student/${page}`);
+    window.scrollTo(0, 0);
+  };
+
+  const setCurrentAdminPage = (page: AdminPage) => {
+    navigate(`/admin/${page}`);
+    window.scrollTo(0, 0);
+  };
+
   const openAuthModal = (mode: 'login' | 'register' = 'login') => {
     setAuthModalMode(mode);
     setAuthModalOpen(true);
@@ -198,18 +212,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const closeAuthModal = () => setAuthModalOpen(false);
 
   const enterRoleWorkspace = (role: Exclude<UserRole, null>) => {
-    setVerificationResumeState(null);
-    setCurrentRole(role);
-    setActiveShell(role);
-    if (role === 'student') setCurrentStudentPage('dashboard');
-    if (role === 'admin') setCurrentAdminPage('dashboard');
+    updateRole(role);
+    navigate(role === 'student' ? '/student/dashboard' : '/admin/dashboard');
     window.scrollTo(0, 0);
   };
 
   const logoutSession = () => {
-    setVerificationResumeState(null);
-    setCurrentRole(null);
-    setActiveShell('public');
+    updateRole(null);
+    navigate('/');
     window.scrollTo(0, 0);
     showToast(
       currentLang === 'id'
@@ -219,8 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const returnToLandingPage = () => {
-    setVerificationResumeState(null);
-    setActiveShell('public');
+    navigate('/');
     window.scrollTo(0, 0);
   };
 
@@ -229,7 +238,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openAuthModal('login');
       return;
     }
-    setActiveShell(currentRole);
+    navigate(
+      currentRole === 'student' ? '/student/dashboard' : '/admin/dashboard'
+    );
     window.scrollTo(0, 0);
   };
 
@@ -237,18 +248,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (activeShell !== 'portfolio') {
       setPreviousShellBeforePortfolio(activeShell);
     }
-    previousScrollYRef.current = window.scrollY || window.pageYOffset || 0;
-    setActivePreviewNim(nim);
-    setActiveShell('portfolio');
+    hasInAppPortfolioHistoryRef.current = true;
+    navigate(`/portfolio/${encodeURIComponent(nim)}`);
     window.scrollTo(0, 0);
   };
 
   const closePortfolioPage = () => {
-    setActivePreviewNim(null);
-    setActiveShell(previousShellBeforePortfolio);
-    window.requestAnimationFrame(() => {
-      window.scrollTo(0, previousScrollYRef.current);
-    });
+    if (hasInAppPortfolioHistoryRef.current) {
+      hasInAppPortfolioHistoryRef.current = false;
+      navigate(-1);
+      return;
+    }
+    navigate(
+      previousShellBeforePortfolio === 'student'
+        ? '/student/dashboard'
+        : previousShellBeforePortfolio === 'admin'
+          ? '/admin/dashboard'
+          : '/'
+    );
   };
 
   const openQrModal = (url: string, ownerName?: string, ownerNim?: string) => {
@@ -278,10 +295,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLanguage: setCurrentLang,
         currentRole,
         activeShell,
-        setActiveShell,
-        currentStudentPage,
         setCurrentStudentPage,
-        currentAdminPage,
         setCurrentAdminPage,
         authModalOpen,
         authModalMode,
@@ -291,12 +305,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         logoutSession,
         returnToLandingPage,
         resumeRoleWorkspace,
-        activePreviewNim,
         previousShellBeforePortfolio,
         openPortfolioPage,
         closePortfolioPage,
-        verificationResumeState,
-        setVerificationResumeState,
         portfolios,
         studentProfile,
         updateStudentProfile,

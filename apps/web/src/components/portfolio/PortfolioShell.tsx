@@ -1,3 +1,4 @@
+import { useParams } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import {
     translations,
@@ -11,9 +12,9 @@ import { AvatarOrb } from "../common/AvatarOrb";
 import { QrCodeSvg } from "../common/QrCodeSvg";
 
 export function PortfolioShell() {
+    const { nim } = useParams<{ nim: string }>();
     const {
         currentLang,
-        activePreviewNim,
         previousShellBeforePortfolio,
         closePortfolioPage,
         portfolios,
@@ -27,7 +28,7 @@ export function PortfolioShell() {
     } = useApp();
 
     const t = translations[currentLang];
-    const targetNim = activePreviewNim || studentProfile.nim;
+    const targetNim = nim || studentProfile.nim;
     const student =
         portfolios.find((p) => p.nim === targetNim) || portfolios[0];
 
@@ -135,7 +136,7 @@ export function PortfolioShell() {
               },
           ];
 
-    const portfolioUrl = `https://aerofolio.ac.id/p/${student.nim}`;
+    const portfolioUrl = `${window.location.origin}/portfolio/${student.nim}`;
     const backLabel =
         previousShellBeforePortfolio === "student"
             ? t.backToDashboard
@@ -187,14 +188,15 @@ export function PortfolioShell() {
                             />
                             <div className="min-w-0">
                                 <h1 className="text-lg sm:text-xl font-semibold text-[#0B253A] truncate flex items-center gap-2">
-                                    {displayName} {!isPortfolioPublic && (
-                                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D] shrink-0">
-                                        🔒{" "}
-                                        {currentLang === "id"
-                                            ? "Mode Privat"
-                                            : "Private Mode"}
-                                    </span>
-                                )}
+                                    {displayName}{" "}
+                                    {!isPortfolioPublic && (
+                                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D] shrink-0">
+                                            🔒{" "}
+                                            {currentLang === "id"
+                                                ? "Mode Privat"
+                                                : "Private Mode"}
+                                        </span>
+                                    )}
                                 </h1>
                                 <p className="text-xs sm:text-sm font-medium text-[#005EA8] truncate">
                                     {displayProdi} - {student.nim}

@@ -167,7 +167,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         <button
           type="button"
           onClick={onSwitchToLogin}
-          className="font-semibold text-[#005EA8] hover:text-[#004A85] underline decoration-[#005EA8]/40 underline-offset-2 ml-1"
+          className="font-semibold text-[#005EA8] hover:text-[#004A85] underline decoration-[#005EA8]/40 underline-offset-2 ml-1 cursor-pointer"
         >
           {t.loginLinkText}
         </button>
