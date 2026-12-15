@@ -10,6 +10,11 @@ import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_LEVELS,
 } from '../../data/seedData';
+import {
+  studentApi,
+  mapCategoryToApi,
+  ApiError,
+} from '../../services/api';
 import { StatusBadge } from '../common/StatusBadge';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
@@ -18,9 +23,8 @@ const ITEMS_PER_PAGE = 4;
 export function StudentAchievementsPage() {
   const {
     currentLang,
-    studentProfile,
     achievements,
-    setAchievements,
+    refreshStudentData,
     openDocPreview,
     showToast,
   } = useApp();
@@ -39,22 +43,12 @@ export function StudentAchievementsPage() {
   const [organizer, setOrganizer] = useState('');
   const [year, setYear] = useState('2026');
   const [rank, setRank] = useState('');
-  const [files, setFiles] = useState<string[]>([
-    'Sertifikat_Prestasi_2026.pdf',
-    'Foto_Dokumentasi_Kegiatan.jpg',
-  ]);
-
-  const allMine = useMemo(
-    () =>
-      achievements.filter(
-        (a) => a.nim === studentProfile.nim || a.nim === '11220930000014'
-      ),
-    [achievements, studentProfile.nim]
-  );
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const myAchievements = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return allMine.filter((a) => {
+    return achievements.filter((a) => {
       const matchSearch =
         !q ||
         a.title.toLowerCase().includes(q) ||
@@ -64,7 +58,7 @@ export function StudentAchievementsPage() {
       const matchStatus = statusFilter === 'all' || a.status === statusFilter;
       return matchSearch && matchCat && matchYear && matchStatus;
     });
-  }, [allMine, search, catFilter, yearFilter, statusFilter]);
+  }, [achievements, search, catFilter, yearFilter, statusFilter]);
 
   const totalPages = Math.max(
     1,
@@ -84,10 +78,7 @@ export function StudentAchievementsPage() {
     setOrganizer('');
     setYear('2026');
     setRank('');
-    setFiles([
-      'Sertifikat_Prestasi_2026.pdf',
-      'Foto_Dokumentasi_Kegiatan.jpg',
-    ]);
+    setEvidenceFile(null);
     setModalOpen(true);
   };
 
@@ -99,64 +90,67 @@ export function StudentAchievementsPage() {
     setOrganizer(ach.organizer);
     setYear(ach.year);
     setRank(ach.rank);
-    setFiles(
-      ach.files.length
-        ? ach.files
-        : ['Sertifikat_Prestasi_2026.pdf', 'Foto_Dokumentasi_Kegiatan.jpg']
-    );
+    setEvidenceFile(null);
     setModalOpen(true);
   };
 
-  const handleSave = (e: FormEvent) => {
+  const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (editingId) {
-      setAchievements((prev) =>
-        prev.map((a) =>
-          a.id === editingId
-            ? {
-                ...a,
-                title: title.trim(),
-                category,
-                level,
-                organizer: organizer.trim(),
-                year,
-                rank: rank.trim(),
-                status: 'menunggu',
-                rejectionReason: '',
-                files,
-              }
-            : a
-        )
+    if (!editingId && !evidenceFile) {
+      showToast(
+        currentLang === 'id'
+          ? 'File sertifikat bukti wajib diunggah.'
+          : 'Evidence certificate file is required.'
       );
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('title', title.trim());
+    fd.append('category', mapCategoryToApi(category));
+    fd.append('level', level);
+    fd.append('organizer', organizer.trim());
+    fd.append('year', year);
+    fd.append('rank_obtained', rank.trim() || 'Peserta');
+    if (evidenceFile) {
+      fd.append('evidence', evidenceFile);
+    }
+
+    try {
+      setSubmitting(true);
+      if (editingId) {
+        await studentApi.updateAchievement(editingId, fd);
+      } else {
+        await studentApi.createAchievement(fd);
+      }
+      await refreshStudentData();
+      setModalOpen(false);
       showToast(
         currentLang === 'id'
           ? 'Prestasi berhasil disimpan dan masuk antrean verifikasi admin.'
           : 'Achievement saved and queued for admin verification.'
       );
-    } else {
-      const newAch: Achievement = {
-        id: `ACH-${Date.now()}`,
-        studentName: studentProfile.name,
-        nim: studentProfile.nim,
-        prodi: studentProfile.prodi,
-        title: title.trim(),
-        category,
-        level,
-        organizer: organizer.trim(),
-        year,
-        rank: rank.trim(),
-        status: 'menunggu',
-        rejectionReason: '',
-        files,
-      };
-      setAchievements((prev) => [newAch, ...prev]);
+    } catch (err) {
       showToast(
-        currentLang === 'id'
-          ? 'Prestasi berhasil disimpan dan masuk antrean verifikasi admin.'
-          : 'Achievement saved and queued for admin verification.'
+        err instanceof ApiError ? err.message : 'Gagal menyimpan prestasi.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await studentApi.deleteAchievement(id);
+      await refreshStudentData();
+      showToast(
+        currentLang === 'id' ? 'Prestasi berhasil dihapus.' : 'Achievement deleted.'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menghapus prestasi.'
       );
     }
-    setModalOpen(false);
   };
 
   return (
@@ -287,19 +281,28 @@ export function StudentAchievementsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openDocPreview(ach.title, ach.files)}
-                    className="button-glass-tactile text-xs h-9 px-3.5"
-                  >
-                    📎 {tr(currentLang, 'viewEvidence', ach.files.length)}
-                  </button>
+                  {ach.files.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => openDocPreview(ach.title, ach.files)}
+                      className="button-glass-tactile text-xs h-9 px-3.5"
+                    >
+                      📎 {tr(currentLang, 'viewEvidence', ach.files.length)}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openEditModal(ach)}
                     className="button-glass-tactile text-xs h-9 px-3.5"
                   >
                     ✏️ {tr(currentLang, 'edit')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(ach.id)}
+                    className="button-glass-tactile text-xs h-9 px-3 text-[#BE123C] border-[#FDA4AF]"
+                  >
+                    🗑️
                   </button>
                 </div>
               </div>
@@ -429,8 +432,8 @@ export function StudentAchievementsPage() {
               </label>
               <input
                 type="number"
-                min="2020"
-                max="2030"
+                min="2000"
+                max="2035"
                 required
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
@@ -459,14 +462,9 @@ export function StudentAchievementsPage() {
             </label>
             <input
               type="file"
-              multiple
+              required={!editingId}
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => {
-                const picked = Array.from(e.target.files || []).map(
-                  (f) => f.name
-                );
-                if (picked.length) setFiles(picked);
-              }}
+              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
               className="input-glass pt-2 text-xs"
             />
             <p className="text-[11px] text-[#3E5C76] mt-1">
@@ -482,8 +480,16 @@ export function StudentAchievementsPage() {
             >
               {tr(currentLang, 'cancel')}
             </button>
-            <button type="submit" className="button-primary text-xs h-10 px-5">
-              {tr(currentLang, 'achSaveBtn')}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="button-primary text-xs h-10 px-5"
+            >
+              {submitting
+                ? currentLang === 'id'
+                  ? 'Mengunggah...'
+                  : 'Uploading...'
+                : tr(currentLang, 'achSaveBtn')}
             </button>
           </div>
         </form>

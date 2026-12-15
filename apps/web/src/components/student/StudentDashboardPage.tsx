@@ -21,20 +21,17 @@ export function StudentDashboardPage() {
     copyPortfolioLink,
   } = useApp();
 
-  const myAchievements = achievements.filter(
-    (a) => a.nim === studentProfile.nim || a.nim === '11220930000014'
-  );
-  const verifiedCount = myAchievements.filter(
+  const verifiedCount = achievements.filter(
     (a) => a.status === 'terverifikasi'
   ).length;
-  const pendingCount = myAchievements.filter(
+  const pendingCount = achievements.filter(
     (a) => a.status === 'menunggu'
   ).length;
-  const rejectedCount = myAchievements.filter(
+  const rejectedCount = achievements.filter(
     (a) => a.status === 'ditolak'
   ).length;
 
-  const portfolioUrl = `https://aerofolio.ac.id/p/${studentProfile.nim}`;
+  const portfolioUrl = `${window.location.origin}/portfolio/${studentProfile.nim}`;
 
   return (
     <div className="space-y-6">
@@ -76,7 +73,7 @@ export function StudentDashboardPage() {
             </span>
           </div>
           <p className="text-2xl sm:text-3xl font-semibold text-[#0B253A]">
-            {myAchievements.length}
+            {achievements.length}
           </p>
           <p className="text-[11px] font-medium text-[#3E5C76] leading-snug">
             {tr(
@@ -171,7 +168,7 @@ export function StudentDashboardPage() {
           </div>
 
           <div className="space-y-3">
-            {myAchievements.slice(0, 4).map((ach) => (
+            {achievements.slice(0, 4).map((ach) => (
               <div
                 key={ach.id}
                 className="p-3.5 rounded-2xl bg-white/80 border border-[#B8DFF2] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
@@ -253,7 +250,7 @@ export function StudentDashboardPage() {
               type="button"
               onClick={() => {
                 openPortfolioPage(studentProfile.nim);
-                setTimeout(() => window.print(), 350);
+                setTimeout(() => window.print(), 450);
               }}
               className="button-glass-tactile text-xs h-10 w-full"
             >

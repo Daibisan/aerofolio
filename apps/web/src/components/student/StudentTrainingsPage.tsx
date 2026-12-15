@@ -2,144 +2,88 @@ import { useState, type FormEvent } from 'react';
 import type { TrainingItem } from '../../types/aerofolio';
 import { useApp } from '../../context/AppContext';
 import { tr } from '../../i18n/dictionary';
+import { studentApi, ApiError } from '../../services/api';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
-type TrainingWithDates = TrainingItem & {
-  startDate?: string;
-  endDate?: string;
-};
-
-function formatSingleDate(isoDate: string, lang: 'id' | 'en'): string {
-  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '';
-  const [year, month, day] = isoDate.split('-').map(Number);
-  const monthsId = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-  const monthsEn = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  if (lang === 'en') {
-    return `${monthsEn[month - 1]} ${day}, ${year}`;
-  }
-  return `${String(day).padStart(2, '0')} ${monthsId[month - 1]} ${year}`;
-}
-
-function formatTrainingRange(
-  item: TrainingWithDates,
-  lang: 'id' | 'en'
-): string {
-  if (!item.startDate) return item.date || '';
-  const startStr = formatSingleDate(item.startDate, lang);
-  if (item.endDate && item.endDate !== item.startDate) {
-    return `${startStr} – ${formatSingleDate(item.endDate, lang)}`;
-  }
-  return startStr;
-}
-
 export function StudentTrainingsPage() {
-  const { currentLang, trainings, setTrainings, openDocPreview, showToast } =
-    useApp();
+  const {
+    currentLang,
+    trainings,
+    refreshStudentData,
+    openDocPreview,
+    showToast,
+  } = useApp();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [organizer, setOrganizer] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [certFile, setCertFile] = useState('Sertifikat_Keikutsertaan.pdf');
+  const [year, setYear] = useState('2026');
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const openModal = (item?: TrainingWithDates) => {
+  const openModal = (item?: TrainingItem) => {
     if (item) {
       setEditingId(item.id ?? null);
       setTitle(item.title);
       setOrganizer(item.organizer);
-      setStartDate(item.startDate || '');
-      setEndDate(item.endDate || '');
-      setCertFile(item.certFile || 'Sertifikat_Keikutsertaan.pdf');
+      const matchYear = item.date.match(/\b(19|20)\d{2}\b/)?.[0] || '2026';
+      setYear(matchYear);
+      setEvidenceFile(null);
     } else {
       setEditingId(null);
       setTitle('');
       setOrganizer('');
-      setStartDate('');
-      setEndDate('');
-      setCertFile('Sertifikat_Keikutsertaan.pdf');
+      setYear('2026');
+      setEvidenceFile(null);
     }
     setModalOpen(true);
   };
 
-  const handleSave = (e: FormEvent) => {
+  const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    const cleanEnd = endDate && endDate >= startDate ? endDate : '';
-    const date = formatTrainingRange(
-      {
-        id: editingId || '',
-        title,
-        organizer,
-        startDate,
-        endDate: cleanEnd,
-        date: '',
-        certFile,
-      },
-      currentLang
-    );
+    const fd = new FormData();
+    fd.append('title', title.trim());
+    fd.append('organizer', organizer.trim());
+    fd.append('year', year);
+    if (evidenceFile) fd.append('evidence', evidenceFile);
 
-    if (editingId) {
-      setTrainings((prev) =>
-        prev.map((t) =>
-          t.id === editingId
-            ? ({
-                ...t,
-                title: title.trim(),
-                organizer: organizer.trim(),
-                startDate,
-                endDate: cleanEnd,
-                date,
-                certFile,
-              } as TrainingWithDates)
-            : t
-        )
+    try {
+      setSubmitting(true);
+      if (editingId) {
+        await studentApi.updateTraining(editingId, fd);
+      } else {
+        await studentApi.createTraining(fd);
+      }
+      await refreshStudentData();
+      setModalOpen(false);
+      showToast(
+        currentLang === 'id'
+          ? 'Riwayat pelatihan & seminar berhasil disimpan.'
+          : 'Training & seminar record saved.'
       );
-    } else {
-      const newTrn: TrainingWithDates = {
-        id: `TRN-${Date.now()}`,
-        title: title.trim(),
-        organizer: organizer.trim(),
-        startDate,
-        endDate: cleanEnd,
-        date,
-        certFile,
-      };
-      setTrainings((prev) => [newTrn, ...prev]);
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menyimpan pelatihan.'
+      );
+    } finally {
+      setSubmitting(false);
     }
+  };
 
-    setModalOpen(false);
-    showToast(
-      currentLang === 'id'
-        ? 'Riwayat pelatihan & seminar berhasil disimpan.'
-        : 'Training & seminar record saved.'
-    );
+  const handleDelete = async (id?: string) => {
+    if (!id) return;
+    try {
+      await studentApi.deleteTraining(id);
+      await refreshStudentData();
+      showToast(
+        currentLang === 'id' ? 'Data pelatihan dihapus.' : 'Training deleted.'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menghapus pelatihan.'
+      );
+    }
   };
 
   return (
@@ -169,9 +113,7 @@ export function StudentTrainingsPage() {
             className="card-aero-sub card-aero-hover p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
             <div className="space-y-1">
-              <span className="badge-aqua text-xs">
-                📅 {formatTrainingRange(t as TrainingWithDates, currentLang)}
-              </span>
+              <span className="badge-aqua text-xs">📅 {t.date}</span>
               <h3 className="text-base sm:text-lg font-semibold text-[#0B253A]">
                 {t.title}
               </h3>
@@ -182,19 +124,28 @@ export function StudentTrainingsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {t.certFile && (
+                <button
+                  type="button"
+                  onClick={() => openDocPreview(t.title, [t.certFile])}
+                  className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3.5"
+                >
+                  📄 {tr(currentLang, 'viewCert')}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => openDocPreview(t.title, [t.certFile])}
-                className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3.5"
-              >
-                📄 {tr(currentLang, 'viewCert')}
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal(t as TrainingWithDates)}
+                onClick={() => openModal(t)}
                 className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3"
               >
                 ✏️ {tr(currentLang, 'edit')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDelete(t.id)}
+                className="button-glass-tactile text-xs h-9 px-2.5 text-[#BE123C] border-[#FDA4AF]"
+              >
+                🗑️
               </button>
             </div>
           </article>
@@ -241,62 +192,33 @@ export function StudentTrainingsPage() {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[#0B253A]">
-              {tr(currentLang, 'trnFormDate')}
+          <div>
+            <label className="block text-xs font-semibold text-[#0B253A] mb-1">
+              {tr(currentLang, 'achFormYear')}{' '}
+              <span className="text-[#BE123C]">*</span>
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
-                  {currentLang === 'id' ? 'Tanggal Mulai' : 'Start Date'}{' '}
-                  <span className="text-[#BE123C]">*</span>
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={startDate}
-                  onChange={(e) => {
-                    const nextStart = e.target.value;
-                    setStartDate(nextStart);
-                    if (endDate && endDate < nextStart) {
-                      setEndDate('');
-                    }
-                  }}
-                  className="input-glass text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
-                  {currentLang === 'id' ? 'Tanggal Selesai' : 'End Date'}{' '}
-                  <span className="text-[#3E5C76] font-normal">
-                    {tr(currentLang, 'optionalLabel')}
-                  </span>
-                </label>
-                <input
-                  type="date"
-                  value={endDate}
-                  min={startDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="input-glass text-sm"
-                />
-              </div>
-            </div>
+            <input
+              type="number"
+              min="2000"
+              max="2035"
+              required
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              className="input-glass"
+            />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
               {tr(currentLang, 'trnFormCert')}{' '}
-              <span className="text-[#BE123C]">*</span>
+              <span className="text-[#3E5C76] font-normal">
+                {tr(currentLang, 'optionalLabel')}
+              </span>
             </label>
             <input
               type="file"
-              required={!editingId}
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => {
-                const picked = e.target.files?.[0]?.name;
-                if (picked) setCertFile(picked);
-              }}
+              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
               className="input-glass pt-2 text-xs"
             />
           </div>
@@ -309,8 +231,16 @@ export function StudentTrainingsPage() {
             >
               {tr(currentLang, 'cancel')}
             </button>
-            <button type="submit" className="button-primary text-xs h-10 px-5">
-              {tr(currentLang, 'trnSaveBtn')}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="button-primary text-xs h-10 px-5"
+            >
+              {submitting
+                ? currentLang === 'id'
+                  ? 'Menyimpan...'
+                  : 'Saving...'
+                : tr(currentLang, 'trnSaveBtn')}
             </button>
           </div>
         </form>

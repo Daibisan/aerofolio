@@ -2,67 +2,14 @@ import { useState, type FormEvent } from 'react';
 import type { CommunityServiceItem } from '../../types/aerofolio';
 import { useApp } from '../../context/AppContext';
 import { tr } from '../../i18n/dictionary';
+import { studentApi, ApiError } from '../../services/api';
 import { WorkspaceModal } from '../common/WorkspaceModal';
-
-type CommunityWithDates = CommunityServiceItem & {
-  startDate?: string;
-  endDate?: string;
-};
-
-function formatSingleDate(isoDate: string, lang: 'id' | 'en'): string {
-  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '';
-  const [year, month, day] = isoDate.split('-').map(Number);
-  const monthsId = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-  const monthsEn = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  if (lang === 'en') {
-    return `${monthsEn[month - 1]} ${day}, ${year}`;
-  }
-  return `${String(day).padStart(2, '0')} ${monthsId[month - 1]} ${year}`;
-}
-
-function formatCommunityRange(
-  item: CommunityWithDates,
-  lang: 'id' | 'en'
-): string {
-  if (!item.startDate) return item.date || '';
-  const startStr = formatSingleDate(item.startDate, lang);
-  if (item.endDate && item.endDate !== item.startDate) {
-    return `${startStr} – ${formatSingleDate(item.endDate, lang)}`;
-  }
-  return startStr;
-}
 
 export function StudentCommunityPage() {
   const {
     currentLang,
     communityServices,
-    setCommunityServices,
+    refreshStudentData,
     openDocPreview,
     showToast,
   } = useApp();
@@ -70,79 +17,71 @@ export function StudentCommunityPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [files, setFiles] = useState<string[]>([
-    'Dokumentasi_Pengabdian_2026.jpg',
-  ]);
+  const [year, setYear] = useState('2026');
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const openModal = (item?: CommunityWithDates) => {
+  const openModal = (item?: CommunityServiceItem) => {
     if (item) {
       setEditingId(item.id ?? null);
       setTitle(item.title);
-      setStartDate(item.startDate || '');
-      setEndDate(item.endDate || '');
-      setFiles(
-        item.files.length ? item.files : ['Dokumentasi_Pengabdian_2026.jpg']
-      );
+      const matchYear = item.date.match(/\b(19|20)\d{2}\b/)?.[0] || '2026';
+      setYear(matchYear);
+      setEvidenceFile(null);
     } else {
       setEditingId(null);
       setTitle('');
-      setStartDate('');
-      setEndDate('');
-      setFiles(['Dokumentasi_Pengabdian_2026.jpg']);
+      setYear('2026');
+      setEvidenceFile(null);
     }
     setModalOpen(true);
   };
 
-  const handleSave = (e: FormEvent) => {
+  const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    const cleanEnd = endDate && endDate >= startDate ? endDate : '';
-    const date = formatCommunityRange(
-      {
-        id: editingId || '',
-        title,
-        startDate,
-        endDate: cleanEnd,
-        date: '',
-        files,
-      },
-      currentLang
-    );
+    const fd = new FormData();
+    fd.append('title', title.trim());
+    fd.append('year', year);
+    if (evidenceFile) fd.append('evidence', evidenceFile);
 
-    if (editingId) {
-      setCommunityServices((prev) =>
-        prev.map((c) =>
-          c.id === editingId
-            ? ({
-                ...c,
-                title: title.trim(),
-                startDate,
-                endDate: cleanEnd,
-                date,
-                files,
-              } as CommunityWithDates)
-            : c
-        )
+    try {
+      setSubmitting(true);
+      if (editingId) {
+        await studentApi.updateCommunityService(editingId, fd);
+      } else {
+        await studentApi.createCommunityService(fd);
+      }
+      await refreshStudentData();
+      setModalOpen(false);
+      showToast(
+        currentLang === 'id'
+          ? 'Data pengabdian masyarakat berhasil disimpan.'
+          : 'Community service record saved.'
       );
-    } else {
-      const newItem: CommunityWithDates = {
-        id: `COM-${Date.now()}`,
-        title: title.trim(),
-        startDate,
-        endDate: cleanEnd,
-        date,
-        files,
-      };
-      setCommunityServices((prev) => [newItem, ...prev]);
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menyimpan pengabdian.'
+      );
+    } finally {
+      setSubmitting(false);
     }
+  };
 
-    setModalOpen(false);
-    showToast(
-      currentLang === 'id'
-        ? 'Data pengabdian masyarakat berhasil disimpan.'
-        : 'Community service record saved.'
-    );
+  const handleDelete = async (id?: string) => {
+    if (!id) return;
+    try {
+      await studentApi.deleteCommunityService(id);
+      await refreshStudentData();
+      showToast(
+        currentLang === 'id'
+          ? 'Data pengabdian dihapus.'
+          : 'Community service deleted.'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menghapus pengabdian.'
+      );
+    }
   };
 
   return (
@@ -177,31 +116,40 @@ export function StudentCommunityPage() {
               className="card-aero-sub card-aero-hover p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1.5">
-                <span className="badge-aqua text-xs">
-                  📅 {formatCommunityRange(c as CommunityWithDates, currentLang)}
-                </span>
+                <span className="badge-aqua text-xs">📅 {c.date}</span>
                 <h3 className="text-base sm:text-lg font-semibold text-[#0B253A]">
                   {c.title}
                 </h3>
-                <p className="text-xs text-[#3E5C76]">
-                  📎 {c.files.join(', ')}
-                </p>
+                {c.files.length > 0 && (
+                  <p className="text-xs text-[#3E5C76]">
+                    📎 {c.files.map((f) => f.split('/').pop()).join(', ')}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {c.files.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openDocPreview(c.title, c.files)}
+                    className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3.5"
+                  >
+                    🖼️ {tr(currentLang, 'viewDoc', c.files.length)}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => openDocPreview(c.title, c.files)}
-                  className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3.5"
-                >
-                  🖼️ {tr(currentLang, 'viewDoc', c.files.length)}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openModal(c as CommunityWithDates)}
+                  onClick={() => openModal(c)}
                   className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3"
                 >
                   ✏️ {tr(currentLang, 'edit')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(c.id)}
+                  className="button-glass-tactile text-xs h-9 px-2.5 text-[#BE123C] border-[#FDA4AF]"
+                >
+                  🗑️
                 </button>
               </div>
             </article>
@@ -234,70 +182,35 @@ export function StudentCommunityPage() {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[#0B253A]">
-              {tr(currentLang, 'commFormDate')}
+          <div>
+            <label className="block text-xs font-semibold text-[#0B253A] mb-1">
+              {tr(currentLang, 'achFormYear')}{' '}
+              <span className="text-[#BE123C]">*</span>
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
-                  {currentLang === 'id' ? 'Tanggal Mulai' : 'Start Date'}{' '}
-                  <span className="text-[#BE123C]">*</span>
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={startDate}
-                  onChange={(e) => {
-                    const nextStart = e.target.value;
-                    setStartDate(nextStart);
-                    if (endDate && endDate < nextStart) {
-                      setEndDate('');
-                    }
-                  }}
-                  className="input-glass text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
-                  {currentLang === 'id' ? 'Tanggal Selesai' : 'End Date'}{' '}
-                  <span className="text-[#3E5C76] font-normal">
-                    {tr(currentLang, 'optionalLabel')}
-                  </span>
-                </label>
-                <input
-                  type="date"
-                  value={endDate}
-                  min={startDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="input-glass text-sm"
-                />
-              </div>
-            </div>
+            <input
+              type="number"
+              min="2000"
+              max="2035"
+              required
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              className="input-glass"
+            />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
               {tr(currentLang, 'commFormFiles')}{' '}
-              <span className="text-[#BE123C]">*</span>
+              <span className="text-[#3E5C76] font-normal">
+                {tr(currentLang, 'optionalLabel')}
+              </span>
             </label>
             <input
               type="file"
-              multiple
-              required={!editingId}
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => {
-                const picked = Array.from(e.target.files || []).map(
-                  (f) => f.name
-                );
-                if (picked.length) setFiles(picked);
-              }}
+              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
               className="input-glass pt-2 text-xs"
             />
-            <p className="text-[11px] text-[#3E5C76] mt-1">
-              {tr(currentLang, 'commFormFilesHint')}
-            </p>
           </div>
 
           <div className="flex justify-end gap-2.5 pt-2">
@@ -308,8 +221,16 @@ export function StudentCommunityPage() {
             >
               {tr(currentLang, 'cancel')}
             </button>
-            <button type="submit" className="button-secondary text-xs h-10 px-5">
-              {tr(currentLang, 'commSaveBtn')}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="button-secondary text-xs h-10 px-5"
+            >
+              {submitting
+                ? currentLang === 'id'
+                  ? 'Menyimpan...'
+                  : 'Saving...'
+                : tr(currentLang, 'commSaveBtn')}
             </button>
           </div>
         </form>

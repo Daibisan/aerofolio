@@ -1,110 +1,115 @@
-import { useState, useRef, type FormEvent, type ChangeEvent } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  type FormEvent,
+  type ChangeEvent,
+} from 'react';
 import { useApp } from '../../context/AppContext';
 import { tr } from '../../i18n/dictionary';
 import { fstProdiList } from '../../data/seedData';
+import { studentApi, ApiError } from '../../services/api';
 import { AvatarOrb } from '../common/AvatarOrb';
 
 export function StudentProfilePage() {
   const {
     currentLang,
     studentProfile,
-    updateStudentProfile,
+    refreshStudentData,
+    refreshPortfolios,
     showToast,
   } = useApp();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [name, setName] = useState(studentProfile.name);
-  const [nim, setNim] = useState(studentProfile.nim);
-  const [ttl, setTtl] = useState(studentProfile.ttl);
   const [prodi, setProdi] = useState(studentProfile.prodi);
-  const [email, setEmail] = useState(studentProfile.email);
+  const [personalEmail, setPersonalEmail] = useState(studentProfile.email);
   const [bio, setBio] = useState(studentProfile.bio);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setName(studentProfile.name);
+    setProdi(studentProfile.prodi);
+    setPersonalEmail(studentProfile.email);
+    setBio(studentProfile.bio);
+  }, [studentProfile]);
 
   const hasPhoto = Boolean(studentProfile.hasPhoto && studentProfile.photoUrl);
   const isPublic = Boolean(studentProfile.isPublic);
 
-  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      showToast(
-        currentLang === 'id'
-          ? 'Mohon pilih file gambar (PNG, JPG, atau WEBP).'
-          : 'Please select an image file (PNG, JPG, or WEBP).'
-      );
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = String(ev.target?.result || '');
-      updateStudentProfile((prev) => ({
-        ...prev,
-        photoUrl: dataUrl,
-        hasPhoto: true,
-      }));
+    try {
+      setSaving(true);
+      await studentApi.uploadAvatar(file);
+      await Promise.all([refreshStudentData(), refreshPortfolios()]);
       showToast(
         currentLang === 'id'
           ? 'Foto profil berhasil diunggah.'
           : 'Profile photo uploaded.'
       );
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Upload gagal.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDeletePhoto = () => {
-    updateStudentProfile((prev) => ({
-      ...prev,
-      photoUrl: '',
-      hasPhoto: false,
-    }));
-    showToast(
-      currentLang === 'id'
-        ? 'Foto profil dihapus, kembali ke avatar inisial.'
-        : 'Profile photo removed, reverted to initials avatar.'
-    );
+  const handleToggleVisibility = async () => {
+    const nextVisibility = isPublic ? 'private' : 'public';
+    try {
+      setSaving(true);
+      await studentApi.updateProfile({
+        portfolio_visibility: nextVisibility,
+      });
+      await Promise.all([refreshStudentData(), refreshPortfolios()]);
+      showToast(
+        nextVisibility === 'public'
+          ? currentLang === 'id'
+            ? 'Portofolio Anda kini aktif dan dapat diakses publik.'
+            : 'Your portfolio is now public and accessible.'
+          : currentLang === 'id'
+            ? 'Portofolio Anda diatur ke mode privat.'
+            : 'Your portfolio is set to private mode.'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiError
+          ? err.message
+          : currentLang === 'id'
+            ? 'Gagal mengubah visibilitas portofolio.'
+            : 'Failed to update portfolio visibility.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleToggleVisibility = () => {
-    const nextPublic = !isPublic;
-    updateStudentProfile((prev) => ({
-      ...prev,
-      isPublic: nextPublic,
-    }));
-    showToast(
-      nextPublic
-        ? currentLang === 'id'
-          ? 'Portofolio Anda kini aktif dan dapat diakses publik.'
-          : 'Your portfolio is now public and accessible.'
-        : currentLang === 'id'
-          ? 'Portofolio Anda diatur ke mode privat.'
-          : 'Your portfolio is set to private mode.'
-    );
-  };
-
-  const handleSaveProfile = (e: FormEvent) => {
+  const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    const oldNim = studentProfile.nim;
-
-    updateStudentProfile(
-      (prev) => ({
-        ...prev,
-        name: name.trim(),
-        nim: nim.trim(),
-        ttl: ttl.trim(),
-        prodi,
-        email: email.trim(),
-        bio: bio.trim(),
-      }),
-      oldNim
-    );
-
-    showToast(
-      currentLang === 'id'
-        ? 'Perubahan profil mahasiswa berhasil disimpan.'
-        : 'Student profile changes saved.'
-    );
+    try {
+      setSaving(true);
+      await studentApi.updateProfile({
+        full_name: name.trim(),
+        major: prodi,
+        personal_email: personalEmail.trim() || null,
+        bio: bio.trim() || null,
+      });
+      await Promise.all([refreshStudentData(), refreshPortfolios()]);
+      showToast(
+        currentLang === 'id'
+          ? 'Perubahan profil mahasiswa berhasil disimpan.'
+          : 'Student profile changes saved.'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Gagal menyimpan profil.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -136,12 +141,13 @@ export function StudentProfilePage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png, image/jpeg, image/webp"
+                accept="image/png, image/jpeg"
                 className="hidden"
                 onChange={handlePhotoUpload}
               />
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => fileInputRef.current?.click()}
                 className="button-glass-tactile text-xs h-8 px-3"
               >
@@ -154,15 +160,6 @@ export function StudentProfilePage() {
                     ? 'Unggah Foto'
                     : 'Upload Photo'}
               </button>
-              {hasPhoto && (
-                <button
-                  type="button"
-                  onClick={handleDeletePhoto}
-                  className="button-glass-tactile text-xs h-8 px-3 text-[#BE123C] border-[#FDA4AF]"
-                >
-                  🗑️ {currentLang === 'id' ? 'Hapus Foto' : 'Delete Photo'}
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -179,6 +176,7 @@ export function StudentProfilePage() {
           <button
             type="button"
             role="switch"
+            disabled={saving}
             aria-checked={isPublic}
             data-checked={isPublic}
             onClick={handleToggleVisibility}
@@ -209,27 +207,14 @@ export function StudentProfilePage() {
             </label>
             <input
               type="text"
-              required
-              value={nim}
-              onChange={(e) => setNim(e.target.value)}
-              className="input-glass"
+              disabled
+              value={studentProfile.nim}
+              className="input-glass opacity-70 cursor-not-allowed"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'profTtl')}
-            </label>
-            <input
-              type="text"
-              required
-              value={ttl}
-              onChange={(e) => setTtl(e.target.value)}
-              className="input-glass"
-            />
-          </div>
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
               {tr(currentLang, 'profProdi')}
@@ -246,19 +231,18 @@ export function StudentProfilePage() {
               ))}
             </select>
           </div>
-        </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-            {tr(currentLang, 'profEmail')}
-          </label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="input-glass"
-          />
+          <div>
+            <label className="block text-xs font-semibold text-[#0B253A] mb-1">
+              {tr(currentLang, 'profEmail')}
+            </label>
+            <input
+              type="email"
+              value={personalEmail}
+              onChange={(e) => setPersonalEmail(e.target.value)}
+              className="input-glass"
+            />
+          </div>
         </div>
 
         <div>
@@ -274,8 +258,16 @@ export function StudentProfilePage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-          <button type="submit" className="button-primary h-9 px-5 text-xs">
-            {tr(currentLang, 'profSaveBtn')}
+          <button
+            type="submit"
+            disabled={saving}
+            className="button-primary h-9 px-5 text-xs"
+          >
+            {saving
+              ? currentLang === 'id'
+                ? 'Menyimpan...'
+                : 'Saving...'
+              : tr(currentLang, 'profSaveBtn')}
           </button>
         </div>
       </form>
