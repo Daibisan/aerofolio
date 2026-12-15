@@ -61,6 +61,11 @@ Frontend web application for **AeroFolio — Portofolio & Prestasi Digital Mahas
 - **Consistent Pagination System:** Standardized pagination rules and layout across `DirectorySection` (using `ITEMS_PER_PAGE`), `StudentOrganizationsPage`, `StudentCommunityPage`, `StudentAchievementsPage`, `StudentTrainingsPage`, and `AdminVerificationsPage`.
 - **Multi-File Evidence & Admin Code Organization:** Updated evidence handling across student pages to consistently support multiple supporting files, corrected annual trend chart data rendering in `AdminDashboardPage`, and reorganized `AdminVerificationsPage` for cleaner readability and maintainability.
 
+### Stage 10: Activity Period Range Inputs & Mandatory Evidence Validation
+- **Flexible Date-Range Period Pickers:** Replaced integer `year` inputs in `StudentTrainingsPage` and `StudentCommunityPage` with structured `Start Date` (required) and `End Date` (optional) date pickers that serialize into localized readable period strings (`activity_period` for trainings and `event_date` for community services) aligned with `StudentOrganizationsPage`.
+- **Mandatory Supporting Evidence Enforcement:** Enforced required 1–5 file uploads (certificates/documentation) on both `StudentTrainingsPage` and `StudentCommunityPage` across create and edit flows, including existing-file retention tracking (`remove_evidence_urls`).
+- **API & Portfolio Display Alignment:** Updated domain types (`src/types/aerofolio.ts`), API mappers (`mapTrainingFromApi` and `mapCommunityFromApi` in `src/services/api.ts`), seed data (`src/data/seedData.ts`), and `PortfolioShell` to consistently display `activity_period` and `event_date` ranges[cite: 23, 24, 25].
+
 ## Commands (Run from Monorepo Root)
 
 - **Dev server:** `pnpm --filter web dev`
