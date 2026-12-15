@@ -12,7 +12,7 @@ const formatTraining = (item: {
   id: string;
   name: string;
   organizer: string;
-  membership_period: string;
+  activity_period: string;
   evidence_urls: string[];
   created_at: Date;
   updated_at: Date;
@@ -20,7 +20,7 @@ const formatTraining = (item: {
   id: item.id,
   title: item.name,
   organizer: item.organizer,
-  year: Number.parseInt(item.membership_period, 10) || item.created_at.getFullYear(),
+  activity_period: item.activity_period,
   evidence_urls: item.evidence_urls,
   created_at: item.created_at,
   updated_at: item.updated_at,
@@ -67,7 +67,7 @@ const createTraining = async (
       student_profile_id: studentProfileId,
       name: input.title,
       organizer: input.organizer,
-      membership_period: String(input.year),
+      activity_period: input.activity_period,
       evidence_urls: evidenceUrls,
     },
   });
@@ -120,7 +120,9 @@ const updateTraining = async (
     data: {
       ...(input.title !== undefined ? { name: input.title } : {}),
       ...(input.organizer !== undefined ? { organizer: input.organizer } : {}),
-      ...(input.year !== undefined ? { membership_period: String(input.year) } : {}),
+      ...(input.activity_period !== undefined
+        ? { activity_period: input.activity_period }
+        : {}),
       evidence_urls: finalEvidenceUrls,
     },
   });

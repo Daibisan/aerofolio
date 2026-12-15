@@ -11,7 +11,7 @@ import { deleteLocalFile } from "../../utils/file.util.js";
 const formatCommunityService = (item: {
   id: string;
   name: string;
-  event_date: Date;
+  event_date: string;
   description: string | null;
   evidence_urls: string[];
   created_at: Date;
@@ -19,7 +19,7 @@ const formatCommunityService = (item: {
 }) => ({
   id: item.id,
   title: item.name,
-  year: item.event_date.getFullYear(),
+  event_date: item.event_date,
   description: item.description,
   evidence_urls: item.evidence_urls,
   created_at: item.created_at,
@@ -71,7 +71,7 @@ const createCommunityService = async (
     data: {
       student_profile_id: studentProfileId,
       name: input.title,
-      event_date: new Date(`${input.year}-01-01`),
+      event_date: input.event_date,
       description: input.description ?? null,
       evidence_urls: evidenceUrls,
     },
@@ -124,9 +124,7 @@ const updateCommunityService = async (
     where: { id },
     data: {
       ...(input.title !== undefined ? { name: input.title } : {}),
-      ...(input.year !== undefined
-        ? { event_date: new Date(`${input.year}-01-01`) }
-        : {}),
+      ...(input.event_date !== undefined ? { event_date: input.event_date } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       evidence_urls: finalEvidenceUrls,
     },
