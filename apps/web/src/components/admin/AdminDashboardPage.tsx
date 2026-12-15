@@ -1,53 +1,101 @@
+import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { tr, formatCategoryLabel } from '../../i18n/dictionary';
 import { fstProdiList } from '../../data/seedData';
+import { adminApi } from '../../services/api';
 
-const YEARLY_TREND = [
-  { year: '2022', count: 64 },
-  { year: '2023', count: 88 },
-  { year: '2024', count: 112 },
-  { year: '2025', count: 145 },
-  { year: '2026', count: 183 },
-];
+interface AdminDashboardMetrics {
+  totalStudents: number;
+  totalAch: number;
+  verifiedCount: number;
+  pendingCount: number;
+  rejectedCount: number;
+  academicCount: number;
+  nonAcademicCount: number;
+  yearlyTrend: { year: string; count: number }[];
+  topMajors: { prodi: string; count: number }[];
+}
 
 export function AdminDashboardPage() {
   const { currentLang, portfolios, achievements, setCurrentAdminPage } =
     useApp();
 
-  const totalStudents = portfolios.length + 142;
-  const totalAch = achievements.length;
-  const pendingCount = achievements.filter(
-    (a) => a.status === 'menunggu'
-  ).length;
-  const verifiedCount = achievements.filter(
-    (a) => a.status === 'terverifikasi'
-  ).length;
-  const rejectedCount = achievements.filter(
-    (a) => a.status === 'ditolak'
-  ).length;
+  const [remoteStats, setRemoteStats] = useState<AdminDashboardMetrics | null>(
+    null
+  );
 
-  const academicCount = achievements.filter(
-    (a) => a.category === 'Akademik'
-  ).length;
-  const nonAcademicCount = achievements.filter(
-    (a) => a.category === 'Non-akademik'
-  ).length;
-  const maxCat = Math.max(1, academicCount, nonAcademicCount);
-  const maxYear = Math.max(...YEARLY_TREND.map((y) => y.count));
+  useEffect(() => {
+    let active = true;
+    adminApi
+      .getDashboard()
+      .then((res) => {
+        if (!active) return;
+        const {
+          summary_metrics,
+          category_distribution,
+          annual_trend,
+          top_majors,
+        } = res.data;
 
-  const prodiCounts = fstProdiList
+        setRemoteStats({
+          totalStudents: summary_metrics.total_students,
+          totalAch: summary_metrics.total_achievements,
+          verifiedCount: summary_metrics.verified_achievements,
+          pendingCount: summary_metrics.pending_achievements,
+          rejectedCount: summary_metrics.rejected_achievements,
+          academicCount: category_distribution.academic,
+          nonAcademicCount: category_distribution.non_academic,
+          yearlyTrend: annual_trend.map((item) => ({
+            year: String(item.year),
+            count: item.total,
+          })),
+          topMajors: top_majors.slice(0, 3).map((item) => ({
+            prodi: item.major,
+            count: item.total_achievements,
+          })),
+        });
+      })
+      .catch(() => {
+        if (active) setRemoteStats(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [achievements]);
+
+  const fallbackYearly = ['2022', '2023', '2024', '2025', '2026'].map((yr) => ({
+    year: yr,
+    count: achievements.filter((a) => String(a.year) === yr).length,
+  }));
+
+  const fallbackProdi = fstProdiList
     .map((prodi) => ({
       prodi,
-      count:
-        achievements.filter((a) => a.prodi === prodi).length +
-        (prodi === 'Sistem Informasi'
-          ? 24
-          : prodi === 'Teknik Informatika'
-            ? 28
-            : 12),
+      count: achievements.filter((a) => a.prodi === prodi).length,
     }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
+
+  const stats: AdminDashboardMetrics = remoteStats ?? {
+    totalStudents: portfolios.length,
+    totalAch: achievements.length,
+    verifiedCount: achievements.filter((a) => a.status === 'terverifikasi')
+      .length,
+    pendingCount: achievements.filter((a) => a.status === 'menunggu').length,
+    rejectedCount: achievements.filter((a) => a.status === 'ditolak').length,
+    academicCount: achievements.filter((a) => a.category === 'Akademik').length,
+    nonAcademicCount: achievements.filter((a) => a.category === 'Non-akademik')
+      .length,
+    yearlyTrend: fallbackYearly,
+    topMajors: fallbackProdi,
+  };
+
+  const maxCat = Math.max(1, stats.academicCount, stats.nonAcademicCount);
+  const displayTrend = stats.yearlyTrend.length
+    ? stats.yearlyTrend
+    : fallbackYearly;
+  const maxYear = Math.max(1, ...displayTrend.map((y) => y.count));
 
   return (
     <div className="space-y-6 window-glide">
@@ -76,7 +124,7 @@ export function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-3xl font-semibold text-[#0B253A]">
-            {totalStudents}
+            {stats.totalStudents}
           </p>
           <p className="text-xs text-[#3E5C76]">
             {tr(currentLang, 'admStatStudentsSub')}
@@ -95,7 +143,9 @@ export function AdminDashboardPage() {
               🏆
             </span>
           </div>
-          <p className="text-3xl font-semibold text-[#005EA8]">{totalAch}</p>
+          <p className="text-3xl font-semibold text-[#005EA8]">
+            {stats.totalAch}
+          </p>
           <p className="text-xs text-[#3E5C76]">
             {tr(currentLang, 'admStatTotalAchSub')}
           </p>
@@ -114,7 +164,7 @@ export function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-3xl font-semibold text-[#1B7A2F]">
-            {verifiedCount}
+            {stats.verifiedCount}
           </p>
           <p className="text-xs text-[#3E5C76]">
             {tr(currentLang, 'admStatVerifiedSub')}
@@ -134,7 +184,7 @@ export function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-3xl font-semibold text-[#B45309]">
-            {pendingCount}
+            {stats.pendingCount}
           </p>
           <p className="text-xs text-[#3E5C76]">
             {tr(currentLang, 'admStatPendingSub')}
@@ -154,7 +204,7 @@ export function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-3xl font-semibold text-[#BE123C]">
-            {rejectedCount}
+            {stats.rejectedCount}
           </p>
           <p className="text-xs text-[#3E5C76]">
             {tr(currentLang, 'admStatRejectedSub')}
@@ -183,11 +233,11 @@ export function AdminDashboardPage() {
             {[
               {
                 label: formatCategoryLabel('Akademik', currentLang),
-                count: academicCount,
+                count: stats.academicCount,
               },
               {
                 label: formatCategoryLabel('Non-akademik', currentLang),
-                count: nonAcademicCount,
+                count: stats.nonAcademicCount,
               },
             ].map((bar) => (
               <div key={bar.label} className="space-y-1">
@@ -225,8 +275,13 @@ export function AdminDashboardPage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-5 gap-3 items-end h-52 pt-4 px-2">
-            {YEARLY_TREND.map((item) => {
+          <div
+            className="grid gap-3 items-end h-52 pt-4 px-2"
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(1, displayTrend.length)}, minmax(0, 1fr))`,
+            }}
+          >
+            {displayTrend.map((item) => {
               const heightPct = Math.round(
                 (item.count / Math.max(1, maxYear * 1.08)) * 100
               );
@@ -252,7 +307,11 @@ export function AdminDashboardPage() {
 
           <div className="p-3.5 rounded-2xl bg-white/80 border border-[#B8DFF2] text-xs text-[#24435C]">
             <strong>{tr(currentLang, 'admTopProdiLabel')}</strong>{' '}
-            {prodiCounts.map((item) => `${item.prodi} (${item.count})`).join(', ')}
+            {stats.topMajors.length
+              ? stats.topMajors
+                  .map((item) => `${item.prodi} (${item.count})`)
+                  .join(', ')
+              : '-'}
             .
           </div>
         </section>
