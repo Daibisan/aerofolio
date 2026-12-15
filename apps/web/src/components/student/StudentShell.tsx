@@ -28,7 +28,15 @@ export function StudentShell() {
     ];
 
     return (
-        <div id="student-shell" className="min-h-screen flex flex-col">
+        <div
+            id="student-shell"
+            className="min-h-screen flex flex-col"
+            style={{
+                minHeight: "100vh",
+                display: "flex",
+                flexDirection: "column",
+            }}
+        >
             <AppHeader
                 subtitle={t.studentPortalLabel}
                 variant="student"
@@ -41,7 +49,9 @@ export function StudentShell() {
                                 to={item.to}
                                 className={({ isActive }) =>
                                     `nav-workspace-pill ${
-                                        isActive ? "nav-workspace-pill-active" : ""
+                                        isActive
+                                            ? "nav-workspace-pill-active"
+                                            : ""
                                     }`
                                 }
                             >
@@ -79,11 +89,13 @@ export function StudentShell() {
                 </div>
             </div>
 
-            <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-22 lg:pt-24 pb-12">
+            <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-12 flex-1 w-full">
                 <Outlet />
             </main>
 
-            <AppFooter />
+            <div className="mt-auto">
+                <AppFooter />
+            </div>
         </div>
     );
 }

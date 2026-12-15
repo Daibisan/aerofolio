@@ -5,6 +5,8 @@ import { tr } from '../../i18n/dictionary';
 import { studentApi, ApiError } from '../../services/api';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
+const ITEMS_PER_PAGE = 4;
+
 export function StudentTrainingsPage() {
   const {
     currentLang,
@@ -14,13 +16,21 @@ export function StudentTrainingsPage() {
     showToast,
   } = useApp();
 
+  const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [organizer, setOrganizer] = useState('');
   const [year, setYear] = useState('2026');
-  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  const totalPages = Math.max(1, Math.ceil(trainings.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageItems = trainings.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
 
   const openModal = (item?: TrainingItem) => {
     if (item) {
@@ -29,13 +39,13 @@ export function StudentTrainingsPage() {
       setOrganizer(item.organizer);
       const matchYear = item.date.match(/\b(19|20)\d{2}\b/)?.[0] || '2026';
       setYear(matchYear);
-      setEvidenceFile(null);
+      setEvidenceFiles([]);
     } else {
       setEditingId(null);
       setTitle('');
       setOrganizer('');
       setYear('2026');
-      setEvidenceFile(null);
+      setEvidenceFiles([]);
     }
     setModalOpen(true);
   };
@@ -46,7 +56,7 @@ export function StudentTrainingsPage() {
     fd.append('title', title.trim());
     fd.append('organizer', organizer.trim());
     fd.append('year', year);
-    if (evidenceFile) fd.append('evidence', evidenceFile);
+    if (evidenceFiles[0]) fd.append('evidence', evidenceFiles[0]);
 
     try {
       setSubmitting(true);
@@ -107,50 +117,82 @@ export function StudentTrainingsPage() {
       </section>
 
       <section className="space-y-4">
-        {trainings.map((t) => (
-          <article
-            key={t.id}
-            className="card-aero-sub card-aero-hover p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          >
-            <div className="space-y-1">
-              <span className="badge-aqua text-xs">📅 {t.date}</span>
-              <h3 className="text-base sm:text-lg font-semibold text-[#0B253A]">
-                {t.title}
-              </h3>
-              <p className="text-sm text-[#3E5C76]">
-                {tr(currentLang, 'achOrganizer')}:{' '}
-                <strong className="text-[#0B253A]">{t.organizer}</strong>
-              </p>
-            </div>
+        {trainings.length === 0 ? (
+          <div className="card-aero-sub p-8 text-center text-sm text-[#3E5C76]">
+            {currentLang === 'id'
+              ? 'Belum ada data pelatihan atau seminar yang ditambahkan.'
+              : 'No training or seminar records added yet.'}
+          </div>
+        ) : (
+          pageItems.map((t) => (
+            <article
+              key={t.id}
+              className="card-aero-sub card-aero-hover p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <span className="badge-aqua text-xs">📅 {t.date}</span>
+                <h3 className="text-base sm:text-lg font-semibold text-[#0B253A]">
+                  {t.title}
+                </h3>
+                <p className="text-sm text-[#3E5C76]">
+                  {tr(currentLang, 'achOrganizer')}:{' '}
+                  <strong className="text-[#0B253A]">{t.organizer}</strong>
+                </p>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {t.certFile && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {t.certFile && (
+                  <button
+                    type="button"
+                    onClick={() => openDocPreview(t.title, [t.certFile])}
+                    className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3.5"
+                  >
+                    📄 {tr(currentLang, 'viewCert')}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => openDocPreview(t.title, [t.certFile])}
-                  className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3.5"
+                  onClick={() => openModal(t)}
+                  className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3"
                 >
-                  📄 {tr(currentLang, 'viewCert')}
+                  ✏️ {tr(currentLang, 'edit')}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => openModal(t)}
-                className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3"
-              >
-                ✏️ {tr(currentLang, 'edit')}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(t.id)}
-                className="button-glass-tactile text-xs h-9 px-2.5 text-[#BE123C] border-[#FDA4AF]"
-              >
-                🗑️
-              </button>
-            </div>
-          </article>
-        ))}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(t.id)}
+                  className="button-glass-tactile text-xs h-9 px-2.5 text-[#BE123C] border-[#FDA4AF]"
+                >
+                  🗑️
+                </button>
+              </div>
+            </article>
+          ))
+        )}
       </section>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            disabled={safePage === 1}
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'prev')}
+          </button>
+          <span className="px-3 text-xs font-semibold text-[#0B253A]">
+            {tr(currentLang, 'pageOf', safePage, totalPages)}
+          </span>
+          <button
+            type="button"
+            disabled={safePage === totalPages}
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'next')}
+          </button>
+        </div>
+      )}
 
       <WorkspaceModal
         isOpen={modalOpen}
@@ -217,10 +259,39 @@ export function StudentTrainingsPage() {
             </label>
             <input
               type="file"
+              multiple
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
+              onChange={(e) => {
+                const picked = Array.from(e.target.files || []);
+                if (picked.length > 0) {
+                  setEvidenceFiles((prev) => [...prev, ...picked]);
+                }
+              }}
               className="input-glass pt-2 text-xs"
             />
+            {evidenceFiles.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {evidenceFiles.map((f, idx) => (
+                  <span
+                    key={`${f.name}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F4FA] border border-[#96D4F2] text-[11px] font-medium text-[#0B253A]"
+                  >
+                    📎 {f.name}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEvidenceFiles((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        )
+                      }
+                      className="text-[#BE123C] font-bold hover:opacity-75 cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2.5 pt-2">

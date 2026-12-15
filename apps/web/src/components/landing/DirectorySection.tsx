@@ -46,7 +46,7 @@ export function DirectorySection() {
   return (
     <section
       id="explore-portfolios"
-      className="explore-snap-section max-w-7xl mx-auto px-4 sm:px-6 pb-16 space-y-5"
+      className="min-h-screen max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-16 flex flex-col justify-start space-y-5"
     >
       <div className="directory-hero-glass p-6 md:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -112,9 +112,7 @@ export function DirectorySection() {
         />
 
         <div
-          className={`relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ${
-            pageItems.length ? 'md:min-h-[476px]' : ''
-          } content-start items-stretch`}
+          className={`relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 content-start items-stretch`}
         >
           {pageItems.length ? (
             pageItems.map((student) => (
@@ -128,7 +126,7 @@ export function DirectorySection() {
         </div>
       </div>
 
-      {pageItems.length > 0 && (
+      {pageItems.length > ITEMS_PER_PAGE && (
         <PaginationBar
           currentPage={safePage}
           totalPages={totalPages}

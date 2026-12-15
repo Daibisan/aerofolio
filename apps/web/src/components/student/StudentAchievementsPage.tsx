@@ -43,7 +43,7 @@ export function StudentAchievementsPage() {
   const [organizer, setOrganizer] = useState('');
   const [year, setYear] = useState('2026');
   const [rank, setRank] = useState('');
-  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const myAchievements = useMemo(() => {
@@ -78,7 +78,7 @@ export function StudentAchievementsPage() {
     setOrganizer('');
     setYear('2026');
     setRank('');
-    setEvidenceFile(null);
+    setEvidenceFiles([]);
     setModalOpen(true);
   };
 
@@ -90,13 +90,13 @@ export function StudentAchievementsPage() {
     setOrganizer(ach.organizer);
     setYear(ach.year);
     setRank(ach.rank);
-    setEvidenceFile(null);
+    setEvidenceFiles([]);
     setModalOpen(true);
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editingId && !evidenceFile) {
+    if (!editingId && evidenceFiles.length === 0) {
       showToast(
         currentLang === 'id'
           ? 'File sertifikat bukti wajib diunggah.'
@@ -112,8 +112,8 @@ export function StudentAchievementsPage() {
     fd.append('organizer', organizer.trim());
     fd.append('year', year);
     fd.append('rank_obtained', rank.trim() || 'Peserta');
-    if (evidenceFile) {
-      fd.append('evidence', evidenceFile);
+    if (evidenceFiles[0]) {
+      fd.append('evidence', evidenceFiles[0]);
     }
 
     try {
@@ -144,7 +144,9 @@ export function StudentAchievementsPage() {
       await studentApi.deleteAchievement(id);
       await refreshStudentData();
       showToast(
-        currentLang === 'id' ? 'Prestasi berhasil dihapus.' : 'Achievement deleted.'
+        currentLang === 'id'
+          ? 'Prestasi berhasil dihapus.'
+          : 'Achievement deleted.'
       );
     } catch (err) {
       showToast(
@@ -329,27 +331,29 @@ export function StudentAchievementsPage() {
         )}
       </section>
 
-      <div className="flex items-center justify-center gap-2">
-        <button
-          type="button"
-          disabled={safePage === 1}
-          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-          className="page-btn"
-        >
-          {tr(currentLang, 'prev')}
-        </button>
-        <span className="px-3 text-xs font-semibold text-[#0B253A]">
-          {tr(currentLang, 'pageOf', safePage, totalPages)}
-        </span>
-        <button
-          type="button"
-          disabled={safePage === totalPages}
-          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-          className="page-btn"
-        >
-          {tr(currentLang, 'next')}
-        </button>
-      </div>
+      {myAchievements.length > ITEMS_PER_PAGE && (
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            disabled={safePage === 1}
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'prev')}
+          </button>
+          <span className="px-3 text-xs font-semibold text-[#0B253A]">
+            {tr(currentLang, 'pageOf', safePage, totalPages)}
+          </span>
+          <button
+            type="button"
+            disabled={safePage === totalPages}
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'next')}
+          </button>
+        </div>
+      )}
 
       <WorkspaceModal
         isOpen={modalOpen}
@@ -462,11 +466,40 @@ export function StudentAchievementsPage() {
             </label>
             <input
               type="file"
-              required={!editingId}
+              multiple
+              required={!editingId && evidenceFiles.length === 0}
               accept=".png,.jpg,.jpeg,.pdf"
-              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
+              onChange={(e) => {
+                const picked = Array.from(e.target.files || []);
+                if (picked.length > 0) {
+                  setEvidenceFiles((prev) => [...prev, ...picked]);
+                }
+              }}
               className="input-glass pt-2 text-xs"
             />
+            {evidenceFiles.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {evidenceFiles.map((f, idx) => (
+                  <span
+                    key={`${f.name}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F4FA] border border-[#96D4F2] text-[11px] font-medium text-[#0B253A]"
+                  >
+                    📎 {f.name}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEvidenceFiles((prev) =>
+                          prev.filter((_, i) => i !== idx)
+                        )
+                      }
+                      className="text-[#BE123C] font-bold hover:opacity-75 cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
             <p className="text-[11px] text-[#3E5C76] mt-1">
               {tr(currentLang, 'achFormFilesHint')}
             </p>
