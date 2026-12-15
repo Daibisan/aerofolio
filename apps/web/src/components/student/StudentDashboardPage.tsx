@@ -1,5 +1,9 @@
 import { useApp } from '../../context/AppContext';
-import { tr } from '../../i18n/dictionary';
+import {
+  tr,
+  formatCategoryLabel,
+  formatLevelLabel,
+} from '../../i18n/dictionary';
 import { AvatarOrb } from '../common/AvatarOrb';
 import { StatusBadge } from '../common/StatusBadge';
 
@@ -30,11 +34,11 @@ export function StudentDashboardPage() {
     (a) => a.status === 'ditolak'
   ).length;
 
-  const portfolioUrl = `https://aerofolio.kampus.ac.id/p/${studentProfile.nim}`;
+  const portfolioUrl = `https://aerofolio.ac.id/p/${studentProfile.nim}`;
 
   return (
-    <div className="space-y-6 window-glide">
-      <section className="card-aero-glass p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <section className="card-aero-main p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 window-glide">
         <div className="flex items-center gap-4">
           <AvatarOrb
             name={studentProfile.name}
@@ -45,32 +49,36 @@ export function StudentDashboardPage() {
             textSizeClass="text-lg"
           />
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0B253A]">
+            <span className="badge-aqua text-xs mb-1">
+              {studentProfile.prodi} • {studentProfile.nim}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-semibold text-[#0B253A]">
               {tr(currentLang, 'stuWelcome', studentProfile.name)}
             </h1>
-            <p className="text-xs sm:text-sm text-[#3E5C76] mt-0.5">
+            <p className="text-sm text-[#24435C] mt-0.5">
               {tr(currentLang, 'stuDashSubtitle')}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => openPortfolioPage(studentProfile.nim)}
-          className="button-primary text-xs sm:text-sm shrink-0"
-        >
-          ✨ {tr(currentLang, 'previewPortfolioBtn')}
-        </button>
       </section>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'statTotalAch')}
-          </p>
-          <p className="text-3xl font-bold text-[#005EA8]">
+        <div
+          onClick={() => setCurrentStudentPage('achievements')}
+          className="card-aero-sub card-aero-hover p-4 cursor-pointer space-y-1.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
+              {tr(currentLang, 'statTotalAch')}
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#34D399] to-[#1B7A2F] text-white text-xs">
+              🏆
+            </span>
+          </div>
+          <p className="text-2xl sm:text-3xl font-semibold text-[#0B253A]">
             {myAchievements.length}
           </p>
-          <p className="text-[11px] font-medium text-[#23415A]">
+          <p className="text-[11px] font-medium text-[#3E5C76] leading-snug">
             {tr(
               currentLang,
               'statAchBreakdown',
@@ -81,101 +89,72 @@ export function StudentDashboardPage() {
           </p>
         </div>
 
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'statVerified')}
-          </p>
-          <p className="text-3xl font-bold text-[#1B7A2F]">{verifiedCount}</p>
-          <p className="text-xs text-[#3E5C76]">
-            {tr(currentLang, 'statVerifiedSub')}
-          </p>
-        </div>
-
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'statPending')}
-          </p>
-          <p className="text-3xl font-bold text-[#007791]">{pendingCount}</p>
-          <p className="text-xs text-[#3E5C76]">
-            {tr(currentLang, 'statPendingSub')}
-          </p>
-        </div>
-
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'statRejected')}
-          </p>
-          <p className="text-3xl font-bold text-[#9F1239]">{rejectedCount}</p>
-          <p className="text-xs text-[#3E5C76]">
-            {tr(currentLang, 'statRejectedSub')}
-          </p>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <button
-          type="button"
+        <div
           onClick={() => setCurrentStudentPage('organizations')}
-          className="stat-aero-card p-4 text-left flex items-center justify-between"
+          className="card-aero-sub card-aero-hover p-4 cursor-pointer space-y-1.5"
         >
-          <div>
-            <p className="text-xs font-semibold text-[#3E5C76]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
               {tr(currentLang, 'statOrg')}
-            </p>
-            <p className="text-2xl font-bold text-[#0B253A]">
-              {organizations.length}
-            </p>
-            <p className="text-xs text-[#3E5C76]">
-              {tr(currentLang, 'statOrgSub')}
-            </p>
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#38BDF8] to-[#005EA8] text-white text-xs">
+              🏛️
+            </span>
           </div>
-          <span className="text-2xl">🏛️</span>
-        </button>
+          <p className="text-2xl sm:text-3xl font-semibold text-[#005EA8]">
+            {organizations.length}
+          </p>
+          <p className="text-[11px] text-[#3E5C76]">
+            {tr(currentLang, 'statOrgSub')}
+          </p>
+        </div>
 
-        <button
-          type="button"
+        <div
           onClick={() => setCurrentStudentPage('trainings')}
-          className="stat-aero-card p-4 text-left flex items-center justify-between"
+          className="card-aero-sub card-aero-hover p-4 cursor-pointer space-y-1.5"
         >
-          <div>
-            <p className="text-xs font-semibold text-[#3E5C76]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
               {tr(currentLang, 'statTrn')}
-            </p>
-            <p className="text-2xl font-bold text-[#0B253A]">
-              {trainings.length}
-            </p>
-            <p className="text-xs text-[#3E5C76]">
-              {tr(currentLang, 'statTrnSub')}
-            </p>
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#22D3EE] to-[#007791] text-white text-xs">
+              📚
+            </span>
           </div>
-          <span className="text-2xl">🎓</span>
-        </button>
+          <p className="text-2xl sm:text-3xl font-semibold text-[#007791]">
+            {trainings.length}
+          </p>
+          <p className="text-[11px] text-[#3E5C76]">
+            {tr(currentLang, 'statTrnSub')}
+          </p>
+        </div>
 
-        <button
-          type="button"
+        <div
           onClick={() => setCurrentStudentPage('community')}
-          className="stat-aero-card p-4 text-left flex items-center justify-between"
+          className="card-aero-sub card-aero-hover p-4 cursor-pointer space-y-1.5"
         >
-          <div>
-            <p className="text-xs font-semibold text-[#3E5C76]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
               {tr(currentLang, 'statComm')}
-            </p>
-            <p className="text-2xl font-bold text-[#0B253A]">
-              {communityServices.length}
-            </p>
-            <p className="text-xs text-[#3E5C76]">
-              {tr(currentLang, 'statCommSub')}
-            </p>
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#4ADE80] to-[#15803D] text-white text-xs">
+              🌱
+            </span>
           </div>
-          <span className="text-2xl">🤝</span>
-        </button>
+          <p className="text-2xl sm:text-3xl font-semibold text-[#15803D]">
+            {communityServices.length}
+          </p>
+          <p className="text-[11px] text-[#3E5C76]">
+            {tr(currentLang, 'statCommSub')}
+          </p>
+        </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 card-aero-glass p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 card-aero-sub p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#B8DFF2]">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#0B253A]">
+              <h2 className="text-lg font-semibold text-[#0B253A]">
                 {tr(currentLang, 'recentAchTitle')}
               </h2>
               <p className="text-xs text-[#3E5C76]">
@@ -185,7 +164,7 @@ export function StudentDashboardPage() {
             <button
               type="button"
               onClick={() => setCurrentStudentPage('achievements')}
-              className="button-glass-tactile text-xs h-8 px-3 shrink-0"
+              className="button-glass-tactile text-xs h-8 px-3.5"
             >
               {tr(currentLang, 'viewAllBtn')}
             </button>
@@ -195,68 +174,60 @@ export function StudentDashboardPage() {
             {myAchievements.slice(0, 4).map((ach) => (
               <div
                 key={ach.id}
-                className="p-3.5 rounded-2xl bg-white/80 border border-[#B8DFF2] space-y-1.5"
+                className="p-3.5 rounded-2xl bg-white/80 border border-[#B8DFF2] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-sm text-[#0B253A]">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-sm font-semibold text-[#0B253A] truncate">
                     {ach.title}
                   </p>
+                  <p className="text-xs text-[#3E5C76]">
+                    {formatCategoryLabel(ach.category, currentLang)} •{' '}
+                    {tr(currentLang, 'achLevelPrefix')}{' '}
+                    {formatLevelLabel(ach.level, currentLang)} • {ach.year}
+                  </p>
+                  {ach.status === 'ditolak' && ach.rejectionReason && (
+                    <p className="text-[11px] text-[#881337] font-medium mt-1">
+                      {tr(currentLang, 'rejectReasonPrefix')}:{' '}
+                      {ach.rejectionReason}
+                    </p>
+                  )}
+                </div>
+                <div className="shrink-0 flex items-center gap-2">
                   <StatusBadge status={ach.status} />
                 </div>
-                <p className="text-xs text-[#3E5C76]">
-                  {ach.organizer} • {ach.year}
-                </p>
-                {ach.status === 'ditolak' && ach.rejectionReason && (
-                  <p className="text-xs text-[#881337] bg-[#FFE4E6] px-2.5 py-1.5 rounded-lg border border-[#FDA4AF]">
-                    <strong>{tr(currentLang, 'rejectReasonPrefix')}:</strong>{' '}
-                    {ach.rejectionReason}
-                  </p>
-                )}
               </div>
             ))}
           </div>
-        </section>
+        </div>
 
-        <section className="lg:col-span-5 card-aero-glass p-6 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 card-aero-sub p-6 flex flex-col space-y-4">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-[#0B253A]">
+              <h2 className="text-xl font-semibold text-[#0B253A]">
                 {tr(currentLang, 'portfolioCardTitle')}
               </h2>
               <span
-                className={
+                className={`${
                   studentProfile.isPublic ? 'badge-verified' : 'badge-pending'
-                }
+                } shrink-0`}
               >
                 {studentProfile.isPublic
                   ? tr(currentLang, 'publicActive')
                   : tr(currentLang, 'privateMode')}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#23415A] leading-relaxed">
+            <p className="text-sm text-[#3E5C76] leading-relaxed">
               {tr(currentLang, 'portfolioCardDesc')}
             </p>
-            <div className="p-2.5 rounded-xl bg-white/90 border border-[#96D4F2] flex items-center justify-between gap-2">
-              <span className="text-xs font-mono text-[#005EA8] truncate">
-                {portfolioUrl}
-              </span>
-              <button
-                type="button"
-                onClick={() => copyPortfolioLink(portfolioUrl)}
-                className="button-glass-tactile text-xs h-7 px-2.5 shrink-0"
-              >
-                {tr(currentLang, 'copyLinkShort')}
-              </button>
-            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-[#B8DFF2]">
             <button
               type="button"
               onClick={() => openPortfolioPage(studentProfile.nim)}
-              className="button-primary text-xs h-9 px-4"
+              className="button-primary text-xs h-10 px-4 w-full"
             >
-              {tr(currentLang, 'previewPortfolioBtn')}
+              👁️ {tr(currentLang, 'previewPortfolioBtn')}
             </button>
             <button
               type="button"
@@ -267,13 +238,30 @@ export function StudentDashboardPage() {
                   studentProfile.nim
                 )
               }
-              className="button-glass-tactile text-xs h-9 px-3.5"
+              className="button-secondary text-xs h-10 px-4 w-full"
             >
               📱 {tr(currentLang, 'showQrBtn')}
             </button>
+            <button
+              type="button"
+              onClick={() => copyPortfolioLink(portfolioUrl)}
+              className="button-glass-tactile text-xs h-10 w-full"
+            >
+              🔗 {tr(currentLang, 'copyUrlBtn')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                openPortfolioPage(studentProfile.nim);
+                setTimeout(() => window.print(), 350);
+              }}
+              className="button-glass-tactile text-xs h-10 w-full"
+            >
+              📄 {tr(currentLang, 'downloadPdfBtn')}
+            </button>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

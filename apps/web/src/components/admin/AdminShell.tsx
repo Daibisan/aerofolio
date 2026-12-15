@@ -9,6 +9,7 @@ import { AdminVerificationsPage } from './AdminVerificationsPage';
 export function AdminShell() {
   const {
     currentLang,
+    achievements,
     currentAdminPage,
     setCurrentAdminPage,
     returnToLandingPage,
@@ -16,10 +17,17 @@ export function AdminShell() {
   } = useApp();
 
   const t = translations[currentLang];
+  const pendingCount = achievements.filter(
+    (a) => a.status === 'menunggu'
+  ).length;
 
-  const navItems: { id: AdminPage; label: string }[] = [
+  const navItems: { id: AdminPage; label: string; badge?: number }[] = [
     { id: 'dashboard', label: t.navAdmDashboard },
-    { id: 'verifications', label: t.navAdmVerifications },
+    {
+      id: 'verifications',
+      label: t.navAdmVerifications,
+      badge: pendingCount,
+    },
   ];
 
   return (
@@ -29,7 +37,10 @@ export function AdminShell() {
         variant="admin"
         onLogoClick={returnToLandingPage}
         centerNav={
-          <nav className="hidden lg:flex items-center gap-1.5">
+          <nav
+            className="hidden lg:flex items-center gap-1.5"
+            aria-label="Admin Navigation"
+          >
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -39,7 +50,12 @@ export function AdminShell() {
                   currentAdminPage === item.id ? 'nav-workspace-pill-active' : ''
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF9C3] text-[#78350F] border border-[#FCD34D]">
+                    {item.badge}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -48,9 +64,9 @@ export function AdminShell() {
           <button
             type="button"
             onClick={logoutSession}
-            className="button-glass-tactile text-xs h-8 px-3.5 text-[#881337]"
+            className="button-glass-tactile h-9 px-3.5 text-xs text-[#BE123C] border-[#FDA4AF]"
           >
-            {t.logoutBtn}
+            <span>{t.logoutBtn}</span>
           </button>
         }
       />
@@ -66,7 +82,12 @@ export function AdminShell() {
                 currentAdminPage === item.id ? 'nav-workspace-pill-active' : ''
               }`}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {typeof item.badge === 'number' && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF9C3] text-[#78350F] border border-[#FCD34D]">
+                  {item.badge}
+                </span>
+              )}
             </button>
           ))}
         </div>

@@ -61,6 +61,7 @@ function createAquaGelMaterial(options: AquaGelOptions = {}): THREE.ShaderMateri
         col = mix(col, vec3(0.78, 0.98, 1.0), bottomRim * 0.45);
 
         gl_FragColor = vec4(col, 0.96);
+        #include <colorspace_fragment>
       }
     `,
     transparent: true,
@@ -86,6 +87,8 @@ export function AeroMascot3D() {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setSize(container.clientWidth || 400, container.clientHeight || 400);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 

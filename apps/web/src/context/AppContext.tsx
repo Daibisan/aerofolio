@@ -43,6 +43,12 @@ export interface DocPreviewData {
   activeIdx: number;
 }
 
+export interface VerificationResumeState {
+  achievementId: string;
+  activeFileIdx: number;
+  rejectNote: string;
+}
+
 interface AppContextValue {
   currentLang: Language;
   setLanguage: (lang: Language) => void;
@@ -65,6 +71,10 @@ interface AppContextValue {
   previousShellBeforePortfolio: Exclude<ActiveShell, 'portfolio'>;
   openPortfolioPage: (nim: string) => void;
   closePortfolioPage: () => void;
+  verificationResumeState: VerificationResumeState | null;
+  setVerificationResumeState: React.Dispatch<
+    React.SetStateAction<VerificationResumeState | null>
+  >;
   portfolios: StudentPortfolio[];
   studentProfile: StudentProfileState;
   updateStudentProfile: (
@@ -113,6 +123,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [activePreviewNim, setActivePreviewNim] = useState<string | null>(null);
   const [previousShellBeforePortfolio, setPreviousShellBeforePortfolio] =
     useState<Exclude<ActiveShell, 'portfolio'>>('public');
+  const [verificationResumeState, setVerificationResumeState] =
+    useState<VerificationResumeState | null>(null);
   const previousScrollYRef = useRef<number>(0);
 
   const [studentProfile, setStudentProfile] = useState<StudentProfileState>(
@@ -186,6 +198,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const closeAuthModal = () => setAuthModalOpen(false);
 
   const enterRoleWorkspace = (role: Exclude<UserRole, null>) => {
+    setVerificationResumeState(null);
     setCurrentRole(role);
     setActiveShell(role);
     if (role === 'student') setCurrentStudentPage('dashboard');
@@ -194,6 +207,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const logoutSession = () => {
+    setVerificationResumeState(null);
     setCurrentRole(null);
     setActiveShell('public');
     window.scrollTo(0, 0);
@@ -205,6 +219,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const returnToLandingPage = () => {
+    setVerificationResumeState(null);
     setActiveShell('public');
     window.scrollTo(0, 0);
   };
@@ -280,6 +295,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         previousShellBeforePortfolio,
         openPortfolioPage,
         closePortfolioPage,
+        verificationResumeState,
+        setVerificationResumeState,
         portfolios,
         studentProfile,
         updateStudentProfile,

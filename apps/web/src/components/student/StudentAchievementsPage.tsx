@@ -13,6 +13,8 @@ import {
 import { StatusBadge } from '../common/StatusBadge';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
+const ITEMS_PER_PAGE = 4;
+
 export function StudentAchievementsPage() {
   const {
     currentLang,
@@ -25,7 +27,9 @@ export function StudentAchievementsPage() {
 
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('all');
+  const [yearFilter, setYearFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -35,22 +39,42 @@ export function StudentAchievementsPage() {
   const [organizer, setOrganizer] = useState('');
   const [year, setYear] = useState('2026');
   const [rank, setRank] = useState('');
-  const [files, setFiles] = useState<string[]>(['Sertifikat_Prestasi.pdf']);
+  const [files, setFiles] = useState<string[]>([
+    'Sertifikat_Prestasi_2026.pdf',
+    'Foto_Dokumentasi_Kegiatan.jpg',
+  ]);
+
+  const allMine = useMemo(
+    () =>
+      achievements.filter(
+        (a) => a.nim === studentProfile.nim || a.nim === '11220930000014'
+      ),
+    [achievements, studentProfile.nim]
+  );
 
   const myAchievements = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return achievements.filter((a) => {
-      const isMine =
-        a.nim === studentProfile.nim || a.nim === '11220930000014';
+    return allMine.filter((a) => {
       const matchSearch =
         !q ||
         a.title.toLowerCase().includes(q) ||
         a.organizer.toLowerCase().includes(q);
       const matchCat = catFilter === 'all' || a.category === catFilter;
+      const matchYear = yearFilter === 'all' || a.year === yearFilter;
       const matchStatus = statusFilter === 'all' || a.status === statusFilter;
-      return isMine && matchSearch && matchCat && matchStatus;
+      return matchSearch && matchCat && matchYear && matchStatus;
     });
-  }, [achievements, studentProfile.nim, search, catFilter, statusFilter]);
+  }, [allMine, search, catFilter, yearFilter, statusFilter]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(myAchievements.length / ITEMS_PER_PAGE)
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const pageItems = myAchievements.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
 
   const openAddModal = () => {
     setEditingId(null);
@@ -60,7 +84,10 @@ export function StudentAchievementsPage() {
     setOrganizer('');
     setYear('2026');
     setRank('');
-    setFiles(['Sertifikat_Prestasi_Baru.pdf']);
+    setFiles([
+      'Sertifikat_Prestasi_2026.pdf',
+      'Foto_Dokumentasi_Kegiatan.jpg',
+    ]);
     setModalOpen(true);
   };
 
@@ -72,7 +99,11 @@ export function StudentAchievementsPage() {
     setOrganizer(ach.organizer);
     setYear(ach.year);
     setRank(ach.rank);
-    setFiles(ach.files.length ? ach.files : ['Revisi_Sertifikat.pdf']);
+    setFiles(
+      ach.files.length
+        ? ach.files
+        : ['Sertifikat_Prestasi_2026.pdf', 'Foto_Dokumentasi_Kegiatan.jpg']
+    );
     setModalOpen(true);
   };
 
@@ -99,8 +130,8 @@ export function StudentAchievementsPage() {
       );
       showToast(
         currentLang === 'id'
-          ? 'Revisi prestasi berhasil diajukan ulang untuk verifikasi.'
-          : 'Revised achievement resubmitted for verification.'
+          ? 'Prestasi berhasil disimpan dan masuk antrean verifikasi admin.'
+          : 'Achievement saved and queued for admin verification.'
       );
     } else {
       const newAch: Achievement = {
@@ -121,131 +152,200 @@ export function StudentAchievementsPage() {
       setAchievements((prev) => [newAch, ...prev]);
       showToast(
         currentLang === 'id'
-          ? 'Prestasi baru ditambahkan ke antrean verifikasi.'
-          : 'New achievement submitted for verification.'
+          ? 'Prestasi berhasil disimpan dan masuk antrean verifikasi admin.'
+          : 'Achievement saved and queued for admin verification.'
       );
     }
     setModalOpen(false);
   };
 
   return (
-    <div className="space-y-6 window-glide">
-      <div className="card-aero-glass p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0B253A]">
-            {tr(currentLang, 'achPageTitle')}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#3E5C76] mt-0.5">
-            {tr(currentLang, 'achPageSub')}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="button-primary text-xs sm:text-sm shrink-0"
-        >
-          {tr(currentLang, 'addAchBtn')}
-        </button>
-      </div>
-
-      <div className="card-aero-glass p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div className="md:col-span-6">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={tr(currentLang, 'achSearchPlaceholder')}
-            className="input-glass text-xs sm:text-sm"
-          />
-        </div>
-        <div className="md:col-span-3">
-          <select
-            value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-            className="input-glass text-xs sm:text-sm py-0"
+    <div className="space-y-6">
+      <section className="card-aero-main p-6 space-y-4 window-glide">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-[#0B253A]">
+              {tr(currentLang, 'achPageTitle')}
+            </h1>
+            <p className="text-sm text-[#24435C]">
+              {tr(currentLang, 'achPageSub')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="button-primary shrink-0"
           >
-            <option value="all">{tr(currentLang, 'allCategories')}</option>
-            {ACHIEVEMENT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {formatCategoryLabel(c, currentLang)}
+            {tr(currentLang, 'addAchBtn')}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-3 border-t border-[#96D4F2]/70">
+          <div className="lg:col-span-5 relative">
+            <span className="absolute left-3.5 top-2.5 text-[#3E5C76] pointer-events-none">
+              🔍
+            </span>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder={tr(currentLang, 'achSearchPlaceholder')}
+              className="input-glass pl-10"
+            />
+          </div>
+          <div className="lg:col-span-3">
+            <select
+              value={catFilter}
+              onChange={(e) => {
+                setCatFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input-glass text-sm py-0"
+            >
+              <option value="all">{tr(currentLang, 'allCategories')}</option>
+              {ACHIEVEMENT_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {formatCategoryLabel(c, currentLang)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="lg:col-span-2">
+            <select
+              value={yearFilter}
+              onChange={(e) => {
+                setYearFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input-glass text-sm py-0"
+            >
+              <option value="all">{tr(currentLang, 'allYears')}</option>
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+            </select>
+          </div>
+          <div className="lg:col-span-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input-glass text-sm py-0"
+            >
+              <option value="all">{tr(currentLang, 'allStatuses')}</option>
+              <option value="terverifikasi">
+                {tr(currentLang, 'statusVerified')}
               </option>
-            ))}
-          </select>
+              <option value="menunggu">
+                {tr(currentLang, 'statusPending')}
+              </option>
+              <option value="ditolak">
+                {tr(currentLang, 'statusRejected')}
+              </option>
+            </select>
+          </div>
         </div>
-        <div className="md:col-span-3">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="input-glass text-xs sm:text-sm py-0"
-          >
-            <option value="all">{tr(currentLang, 'allStatuses')}</option>
-            <option value="terverifikasi">
-              {tr(currentLang, 'statusVerified')}
-            </option>
-            <option value="menunggu">{tr(currentLang, 'statusPending')}</option>
-            <option value="ditolak">{tr(currentLang, 'statusRejected')}</option>
-          </select>
-        </div>
-      </div>
+      </section>
 
-      <div className="space-y-4">
-        {myAchievements.length === 0 ? (
-          <div className="card-aero-glass p-8 text-center text-sm text-[#3E5C76]">
+      <section className="space-y-4">
+        {pageItems.length === 0 ? (
+          <div className="card-aero-sub p-8 text-center text-sm text-[#3E5C76]">
             {tr(currentLang, 'achEmpty')}
           </div>
         ) : (
-          myAchievements.map((ach) => (
+          pageItems.map((ach) => (
             <article
               key={ach.id}
-              className="card-aero-glass p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              className="card-aero-sub card-aero-hover p-6 space-y-3.5"
             >
-              <div className="space-y-1.5 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={ach.status} />
-                  <span className="text-xs font-semibold text-[#005EA8]">
-                    {formatCategoryLabel(ach.category, currentLang)} •{' '}
-                    {tr(currentLang, 'achLevelPrefix')}{' '}
-                    {formatLevelLabel(ach.level, currentLang)}
-                  </span>
-                </div>
-                <h2 className="text-base font-bold text-[#0B253A]">
-                  {ach.title}
-                </h2>
-                <p className="text-xs text-[#3E5C76]">
-                  {tr(currentLang, 'achOrganizer')}:{' '}
-                  <strong>{ach.organizer}</strong> • {ach.year} •{' '}
-                  {tr(currentLang, 'achRank')}: <strong>{ach.rank}</strong>
-                </p>
-
-                {ach.status === 'ditolak' && ach.rejectionReason && (
-                  <div className="p-3 rounded-xl bg-[#FFE4E6] border border-[#FDA4AF] text-xs text-[#881337] mt-2">
-                    <strong>{tr(currentLang, 'achRejectNoteTitle')}</strong>{' '}
-                    {ach.rejectionReason}
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="badge-aqua text-xs">
+                      {formatCategoryLabel(ach.category, currentLang)}
+                    </span>
+                    <span className="text-xs font-semibold text-[#005EA8]">
+                      {tr(currentLang, 'achLevelPrefix')}{' '}
+                      {formatLevelLabel(ach.level, currentLang)} • {ach.year}
+                    </span>
+                    <StatusBadge status={ach.status} />
                   </div>
-                )}
-              </div>
+                  <h2 className="text-lg font-semibold text-[#0B253A]">
+                    {ach.title}
+                  </h2>
+                  <p className="text-sm text-[#3E5C76]">
+                    {tr(currentLang, 'achOrganizer')}:{' '}
+                    <strong className="text-[#0B253A]">{ach.organizer}</strong>{' '}
+                    • {tr(currentLang, 'achRank')}:{' '}
+                    <strong className="text-[#1B7A2F]">{ach.rank}</strong>
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => openDocPreview(ach.title, ach.files)}
-                  className="button-glass-tactile text-xs h-8 px-3"
-                >
-                  📎 {tr(currentLang, 'viewEvidence', ach.files.length)}
-                </button>
-                {ach.status === 'ditolak' && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openDocPreview(ach.title, ach.files)}
+                    className="button-glass-tactile text-xs h-9 px-3.5"
+                  >
+                    📎 {tr(currentLang, 'viewEvidence', ach.files.length)}
+                  </button>
                   <button
                     type="button"
                     onClick={() => openEditModal(ach)}
-                    className="button-primary text-xs h-8 px-3.5"
+                    className="button-glass-tactile text-xs h-9 px-3.5"
                   >
-                    ✏️ {tr(currentLang, 'achResubmitBtn')}
+                    ✏️ {tr(currentLang, 'edit')}
                   </button>
-                )}
+                </div>
               </div>
+
+              {ach.status === 'ditolak' && ach.rejectionReason && (
+                <div className="p-3.5 rounded-xl bg-[#FFE4E6]/90 border border-[#FDA4AF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-[#881337] space-y-0.5">
+                    <p className="font-semibold">
+                      ⚠️ {tr(currentLang, 'achRejectNoteTitle')}
+                    </p>
+                    <p>{ach.rejectionReason}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(ach)}
+                    className="button-danger-gloss text-xs h-8 px-4 shrink-0"
+                  >
+                    {tr(currentLang, 'achResubmitBtn')}
+                  </button>
+                </div>
+              )}
             </article>
           ))
         )}
+      </section>
+
+      <div className="flex items-center justify-center gap-2">
+        <button
+          type="button"
+          disabled={safePage === 1}
+          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+          className="page-btn"
+        >
+          {tr(currentLang, 'prev')}
+        </button>
+        <span className="px-3 text-xs font-semibold text-[#0B253A]">
+          {tr(currentLang, 'pageOf', safePage, totalPages)}
+        </span>
+        <button
+          type="button"
+          disabled={safePage === totalPages}
+          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+          className="page-btn"
+        >
+          {tr(currentLang, 'next')}
+        </button>
       </div>
 
       <WorkspaceModal
@@ -282,7 +382,7 @@ export function StudentAchievementsPage() {
                 onChange={(e) =>
                   setCategory(e.target.value as AchievementCategory)
                 }
-                className="input-glass py-0"
+                className="input-glass text-sm py-0"
               >
                 {ACHIEVEMENT_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -298,7 +398,7 @@ export function StudentAchievementsPage() {
               <select
                 value={level}
                 onChange={(e) => setLevel(e.target.value)}
-                className="input-glass py-0"
+                className="input-glass text-sm py-0"
               >
                 {ACHIEVEMENT_LEVELS.map((lv) => (
                   <option key={lv} value={lv}>
@@ -328,7 +428,9 @@ export function StudentAchievementsPage() {
                 {tr(currentLang, 'achFormYear')}
               </label>
               <input
-                type="text"
+                type="number"
+                min="2020"
+                max="2030"
                 required
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
@@ -365,22 +467,22 @@ export function StudentAchievementsPage() {
                 );
                 if (picked.length) setFiles(picked);
               }}
-              className="text-xs text-[#23415A]"
+              className="input-glass pt-2 text-xs"
             />
             <p className="text-[11px] text-[#3E5C76] mt-1">
               {tr(currentLang, 'achFormFilesHint')}
             </p>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="button-glass-tactile text-xs h-9 px-4"
+              className="button-glass-tactile text-xs"
             >
               {tr(currentLang, 'cancel')}
             </button>
-            <button type="submit" className="button-primary text-xs h-9 px-5">
+            <button type="submit" className="button-primary text-xs h-10 px-5">
               {tr(currentLang, 'achSaveBtn')}
             </button>
           </div>

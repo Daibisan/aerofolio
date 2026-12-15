@@ -45,7 +45,7 @@ export function AppHeader({
         <button
           type="button"
           onClick={onLogoClick}
-          className="flex items-center gap-2.5 sm:gap-3 text-left group focus:outline-none shrink-0"
+          className="flex items-center gap-2.5 sm:gap-3 text-left group focus:outline-none shrink-0 cursor-pointer"
         >
           <div
             className={`aero-orb-icon w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-b ${orbGradient} border border-white`}

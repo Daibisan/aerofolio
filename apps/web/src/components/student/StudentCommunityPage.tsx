@@ -4,6 +4,60 @@ import { useApp } from '../../context/AppContext';
 import { tr } from '../../i18n/dictionary';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
+type CommunityWithDates = CommunityServiceItem & {
+  startDate?: string;
+  endDate?: string;
+};
+
+function formatSingleDate(isoDate: string, lang: 'id' | 'en'): string {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '';
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const monthsId = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+  const monthsEn = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  if (lang === 'en') {
+    return `${monthsEn[month - 1]} ${day}, ${year}`;
+  }
+  return `${String(day).padStart(2, '0')} ${monthsId[month - 1]} ${year}`;
+}
+
+function formatCommunityRange(
+  item: CommunityWithDates,
+  lang: 'id' | 'en'
+): string {
+  if (!item.startDate) return item.date || '';
+  const startStr = formatSingleDate(item.startDate, lang);
+  if (item.endDate && item.endDate !== item.startDate) {
+    return `${startStr} – ${formatSingleDate(item.endDate, lang)}`;
+  }
+  return startStr;
+}
+
 export function StudentCommunityPage() {
   const {
     currentLang,
@@ -14,123 +68,151 @@ export function StudentCommunityPage() {
   } = useApp();
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editIdx, setEditIdx] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [startDate, setStartDate] = useState('2026-07-12');
+  const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [files, setFiles] = useState<string[]>(['Dokumentasi_Pengabdian.jpg']);
+  const [files, setFiles] = useState<string[]>([
+    'Dokumentasi_Pengabdian_2026.jpg',
+  ]);
 
-  const openModal = (idx: number | null) => {
-    setEditIdx(idx);
-    if (idx !== null && communityServices[idx]) {
-      const item = communityServices[idx];
+  const openModal = (item?: CommunityWithDates) => {
+    if (item) {
+      setEditingId(item.id);
       setTitle(item.title);
-      setStartDate(item.startDate || '2026-07-12');
+      setStartDate(item.startDate || '');
       setEndDate(item.endDate || '');
-      setFiles(item.files);
+      setFiles(
+        item.files.length ? item.files : ['Dokumentasi_Pengabdian_2026.jpg']
+      );
     } else {
+      setEditingId(null);
       setTitle('');
-      setStartDate('2026-07-12');
+      setStartDate('');
       setEndDate('');
-      setFiles(['Dokumentasi_Pengabdian_Baru.jpg']);
+      setFiles(['Dokumentasi_Pengabdian_2026.jpg']);
     }
     setModalOpen(true);
   };
 
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
-    const formattedDate = endDate ? `${startDate} – ${endDate}` : startDate;
+    const cleanEnd = endDate && endDate >= startDate ? endDate : '';
+    const date = formatCommunityRange(
+      {
+        id: editingId || '',
+        title,
+        startDate,
+        endDate: cleanEnd,
+        date: '',
+        files,
+      },
+      currentLang
+    );
 
-    const payload: CommunityServiceItem = {
-      id:
-        editIdx !== null && communityServices[editIdx]?.id
-          ? communityServices[editIdx].id
-          : `COM-${Date.now()}`,
-      title: title.trim(),
-      startDate,
-      endDate,
-      date: formattedDate,
-      files,
-    };
-
-    if (editIdx !== null) {
+    if (editingId) {
       setCommunityServices((prev) =>
-        prev.map((item, idx) => (idx === editIdx ? payload : item))
+        prev.map((c) =>
+          c.id === editingId
+            ? ({
+                ...c,
+                title: title.trim(),
+                startDate,
+                endDate: cleanEnd,
+                date,
+                files,
+              } as CommunityWithDates)
+            : c
+        )
       );
     } else {
-      setCommunityServices((prev) => [payload, ...prev]);
+      const newItem: CommunityWithDates = {
+        id: `COM-${Date.now()}`,
+        title: title.trim(),
+        startDate,
+        endDate: cleanEnd,
+        date,
+        files,
+      };
+      setCommunityServices((prev) => [newItem, ...prev]);
     }
 
     setModalOpen(false);
     showToast(
       currentLang === 'id'
-        ? 'Kegiatan pengabdian masyarakat berhasil disimpan.'
+        ? 'Data pengabdian masyarakat berhasil disimpan.'
         : 'Community service record saved.'
     );
   };
 
   return (
-    <div className="space-y-6 window-glide">
-      <div className="card-aero-glass p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <section className="card-aero-main p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 window-glide">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0B253A]">
+          <h1 className="text-2xl font-semibold text-[#0B253A]">
             {tr(currentLang, 'commPageTitle')}
           </h1>
-          <p className="text-xs sm:text-sm text-[#3E5C76] mt-0.5">
+          <p className="text-sm text-[#24435C]">
             {tr(currentLang, 'commPageSub')}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => openModal(null)}
-          className="button-primary text-xs sm:text-sm shrink-0"
+          onClick={() => openModal()}
+          className="button-secondary shrink-0"
         >
           {tr(currentLang, 'addCommBtn')}
         </button>
-      </div>
+      </section>
 
-      {communityServices.length === 0 ? (
-        <div className="card-aero-glass p-8 text-center text-sm text-[#3E5C76]">
-          {tr(currentLang, 'commEmpty')}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {communityServices.map((com, idx) => (
+      <section className="space-y-4">
+        {communityServices.length === 0 ? (
+          <div className="card-aero-sub p-8 text-center text-sm text-[#3E5C76]">
+            {tr(currentLang, 'commEmpty')}
+          </div>
+        ) : (
+          communityServices.map((c) => (
             <article
-              key={com.id || idx}
-              className="card-aero-glass p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              key={c.id}
+              className="card-aero-sub card-aero-hover p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
-              <div className="space-y-1">
-                <h2 className="text-base font-bold text-[#0B253A]">
-                  {com.title}
-                </h2>
-                <p className="text-xs text-[#3E5C76]">{com.date}</p>
+              <div className="space-y-1.5">
+                <span className="badge-aqua text-xs">
+                  📅 {formatCommunityRange(c as CommunityWithDates, currentLang)}
+                </span>
+                <h3 className="text-base sm:text-lg font-semibold text-[#0B253A]">
+                  {c.title}
+                </h3>
+                <p className="text-xs text-[#3E5C76]">
+                  📎 {c.files.join(', ')}
+                </p>
               </div>
+
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => openDocPreview(com.title, com.files)}
-                  className="button-glass-tactile text-xs h-8 px-3"
+                  onClick={() => openDocPreview(c.title, c.files)}
+                  className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3.5"
                 >
-                  📷 {tr(currentLang, 'viewDoc', com.files.length)}
+                  🖼️ {tr(currentLang, 'viewDoc', c.files.length)}
                 </button>
                 <button
                   type="button"
-                  onClick={() => openModal(idx)}
-                  className="button-glass-tactile text-xs h-8 px-3"
+                  onClick={() => openModal(c as CommunityWithDates)}
+                  className="button-glass-tactile whitespace-nowrap shrink-0 text-xs h-9 px-3"
                 >
                   ✏️ {tr(currentLang, 'edit')}
                 </button>
               </div>
             </article>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </section>
 
       <WorkspaceModal
         isOpen={modalOpen}
         title={
-          editIdx !== null
+          editingId
             ? tr(currentLang, 'commModalEditTitle')
             : tr(currentLang, 'commModalAddTitle')
         }
@@ -139,7 +221,8 @@ export function StudentCommunityPage() {
         <form onSubmit={handleSave} className="space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'commFormName')}
+              {tr(currentLang, 'commFormName')}{' '}
+              <span className="text-[#BE123C]">*</span>
             </label>
             <input
               type="text"
@@ -151,42 +234,58 @@ export function StudentCommunityPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-                {tr(currentLang, 'commStartDate')}
-              </label>
-              <input
-                type="date"
-                required
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="input-glass"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-                {tr(currentLang, 'commEndDate')}{' '}
-                <span className="text-[#3E5C76] font-normal">
-                  {tr(currentLang, 'optionalLabel')}
-                </span>
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="input-glass"
-              />
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-[#0B253A]">
+              {tr(currentLang, 'commFormDate')}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
+                  {currentLang === 'id' ? 'Tanggal Mulai' : 'Start Date'}{' '}
+                  <span className="text-[#BE123C]">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={startDate}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setStartDate(nextStart);
+                    if (endDate && endDate < nextStart) {
+                      setEndDate('');
+                    }
+                  }}
+                  className="input-glass text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-[#3E5C76] mb-1">
+                  {currentLang === 'id' ? 'Tanggal Selesai' : 'End Date'}{' '}
+                  <span className="text-[#3E5C76] font-normal">
+                    {tr(currentLang, 'optionalLabel')}
+                  </span>
+                </label>
+                <input
+                  type="date"
+                  value={endDate}
+                  min={startDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="input-glass text-sm"
+                />
+              </div>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'commFormFiles')}
+              {tr(currentLang, 'commFormFiles')}{' '}
+              <span className="text-[#BE123C]">*</span>
             </label>
             <input
               type="file"
               multiple
+              required={!editingId}
               accept=".png,.jpg,.jpeg,.pdf"
               onChange={(e) => {
                 const picked = Array.from(e.target.files || []).map(
@@ -194,22 +293,22 @@ export function StudentCommunityPage() {
                 );
                 if (picked.length) setFiles(picked);
               }}
-              className="text-xs text-[#23415A]"
+              className="input-glass pt-2 text-xs"
             />
             <p className="text-[11px] text-[#3E5C76] mt-1">
               {tr(currentLang, 'commFormFilesHint')}
             </p>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="button-glass-tactile text-xs h-9 px-4"
+              className="button-glass-tactile text-xs"
             >
               {tr(currentLang, 'cancel')}
             </button>
-            <button type="submit" className="button-primary text-xs h-9 px-5">
+            <button type="submit" className="button-secondary text-xs h-10 px-5">
               {tr(currentLang, 'commSaveBtn')}
             </button>
           </div>

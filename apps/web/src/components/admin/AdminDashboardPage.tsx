@@ -47,38 +47,35 @@ export function AdminDashboardPage() {
             : 12),
     }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, 4);
+    .slice(0, 3);
 
   return (
     <div className="space-y-6 window-glide">
-      <section className="card-aero-glass p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <span className="badge-verified">
-            🏛️ {tr(currentLang, 'admFacultyBadge')}
-          </span>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0B253A] pt-1">
-            {tr(currentLang, 'admDashTitle')}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#3E5C76]">
-            {tr(currentLang, 'admDashSub')}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setCurrentAdminPage('verifications')}
-          className="button-primary text-xs sm:text-sm shrink-0"
-        >
-          {tr(currentLang, 'admReviewQueueBtn', pendingCount)}
-        </button>
+      {/* Main Card Dashboard */}
+      <section className="card-aero-main p-6 md:p-7">
+        <span className="badge-verified inline-flex items-center gap-1.5 text-xs mb-2">
+          🛡️ {tr(currentLang, 'admFacultyBadge')}
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#0B253A]">
+          {tr(currentLang, 'admDashTitle')}
+        </h1>
+        <p className="text-sm text-[#24435C] mt-0.5">
+          {tr(currentLang, 'admDashSub')}
+        </p>
       </section>
 
+      {/* 5 Sub-Card Statistik */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'admStatStudents')}
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold text-[#0B253A]">
+        <div className="card-aero-sub card-aero-hover p-5 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
+              {tr(currentLang, 'admStatStudents')}
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#38BDF8] to-[#005EA8] text-white text-xs">
+              🎓
+            </span>
+          </div>
+          <p className="text-3xl font-semibold text-[#0B253A]">
             {totalStudents}
           </p>
           <p className="text-xs text-[#3E5C76]">
@@ -86,35 +83,37 @@ export function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'admStatTotalAch')}
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold text-[#005EA8]">
-            {totalAch}
-          </p>
+        <div
+          onClick={() => setCurrentAdminPage('verifications')}
+          className="card-aero-sub card-aero-hover p-5 cursor-pointer space-y-1.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
+              {tr(currentLang, 'admStatTotalAch')}
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#22D3EE] to-[#007791] text-white text-xs">
+              🏆
+            </span>
+          </div>
+          <p className="text-3xl font-semibold text-[#005EA8]">{totalAch}</p>
           <p className="text-xs text-[#3E5C76]">
             {tr(currentLang, 'admStatTotalAchSub')}
           </p>
         </div>
 
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'admStatPending')}
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold text-[#007791]">
-            {pendingCount}
-          </p>
-          <p className="text-xs text-[#3E5C76]">
-            {tr(currentLang, 'admStatPendingSub')}
-          </p>
-        </div>
-
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'admStatVerified')}
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold text-[#1B7A2F]">
+        <div
+          onClick={() => setCurrentAdminPage('verifications')}
+          className="card-aero-sub card-aero-hover p-5 cursor-pointer space-y-1.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
+              {tr(currentLang, 'admStatVerified')}
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#34D399] to-[#1B7A2F] text-white text-xs">
+              ✓
+            </span>
+          </div>
+          <p className="text-3xl font-semibold text-[#1B7A2F]">
             {verifiedCount}
           </p>
           <p className="text-xs text-[#3E5C76]">
@@ -122,11 +121,39 @@ export function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="stat-aero-card p-5 space-y-1">
-          <p className="text-xs font-semibold text-[#3E5C76]">
-            {tr(currentLang, 'admStatRejected')}
+        <div
+          onClick={() => setCurrentAdminPage('verifications')}
+          className="card-aero-sub card-aero-hover p-5 cursor-pointer space-y-1.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
+              {tr(currentLang, 'admStatPending')}
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#FDE047] to-[#D97706] text-white text-xs">
+              ⏳
+            </span>
+          </div>
+          <p className="text-3xl font-semibold text-[#B45309]">
+            {pendingCount}
           </p>
-          <p className="text-2xl sm:text-3xl font-bold text-[#9F1239]">
+          <p className="text-xs text-[#3E5C76]">
+            {tr(currentLang, 'admStatPendingSub')}
+          </p>
+        </div>
+
+        <div
+          onClick={() => setCurrentAdminPage('verifications')}
+          className="card-aero-sub card-aero-hover p-5 cursor-pointer space-y-1.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#3E5C76]">
+              {tr(currentLang, 'admStatRejected')}
+            </span>
+            <span className="aero-orb-icon w-7 h-7 bg-gradient-to-b from-[#FB7185] to-[#BE123C] text-white text-xs">
+              ✕
+            </span>
+          </div>
+          <p className="text-3xl font-semibold text-[#BE123C]">
             {rejectedCount}
           </p>
           <p className="text-xs text-[#3E5C76]">
@@ -135,45 +162,44 @@ export function AdminDashboardPage() {
         </div>
       </section>
 
+      {/* Grafik Kategori & Tren Tahunan */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-5 card-aero-glass p-6 flex flex-col justify-between space-y-5">
-          <div className="flex items-start justify-between gap-2">
+        <section className="lg:col-span-5 card-aero-sub p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#B8DFF2]">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#0B253A]">
+              <h2 className="text-lg font-semibold text-[#0B253A]">
                 {tr(currentLang, 'admChartCatTitle')}
               </h2>
               <p className="text-xs text-[#3E5C76]">
                 {tr(currentLang, 'admChartCatSub')}
               </p>
             </div>
-            <span className="badge-verified">
+            <span className="badge-aqua text-xs">
               {tr(currentLang, 'admChartCatBadge', 2)}
             </span>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3 pt-1">
             {[
               {
                 label: formatCategoryLabel('Akademik', currentLang),
                 count: academicCount,
-                gradient: 'from-[#38BDF8] to-[#005EA8]',
               },
               {
                 label: formatCategoryLabel('Non-akademik', currentLang),
                 count: nonAcademicCount,
-                gradient: 'from-[#34D399] to-[#1B7A2F]',
               },
             ].map((bar) => (
-              <div key={bar.label} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#0B253A]">
-                  <span>{bar.label}</span>
-                  <span>
+              <div key={bar.label} className="space-y-1">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-[#0B253A]">{bar.label}</span>
+                  <span className="text-[#005EA8]">
                     {bar.count} {tr(currentLang, 'achCountUnit')}
                   </span>
                 </div>
-                <div className="h-3.5 rounded-full bg-[#D8F3FF] border border-[#96D4F2] overflow-hidden">
+                <div className="h-3 w-full rounded-full bg-[#D8F3FF]/90 border border-[#B8DFF2] overflow-hidden p-0.5">
                   <div
-                    className={`h-full rounded-full bg-gradient-to-r ${bar.gradient} transition-all duration-500`}
+                    className="h-full rounded-full bg-gradient-to-r from-[#2795E8] via-[#0098B8] to-[#32B34D] transition-all duration-500"
                     style={{
                       width: `${Math.round((bar.count / maxCat) * 100)}%`,
                     }}
@@ -182,62 +208,52 @@ export function AdminDashboardPage() {
               </div>
             ))}
           </div>
-
-          <div className="pt-3 border-t border-[#B8DFF2] space-y-2">
-            <p className="text-xs font-semibold text-[#0B253A]">
-              {tr(currentLang, 'admTopProdiLabel')}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {prodiCounts.map((item) => (
-                <span
-                  key={item.prodi}
-                  className="text-xs px-2.5 py-1 rounded-full bg-white/85 border border-[#96D4F2] text-[#005EA8] font-medium"
-                >
-                  {item.prodi}: <strong>{item.count}</strong>
-                </span>
-              ))}
-            </div>
-          </div>
         </section>
 
-        <section className="lg:col-span-7 card-aero-glass p-6 flex flex-col justify-between space-y-5">
-          <div className="flex items-start justify-between gap-2">
+        <section className="lg:col-span-7 card-aero-sub p-6 flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#B8DFF2]">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#0B253A]">
+              <h2 className="text-lg font-semibold text-[#0B253A]">
                 {tr(currentLang, 'admChartYearTitle')}
               </h2>
               <p className="text-xs text-[#3E5C76]">
                 {tr(currentLang, 'admChartYearSub')}
               </p>
             </div>
-            <span className="badge-verified">
-              📈 {tr(currentLang, 'admChartYearBadge')}
+            <span className="badge-verified text-xs">
+              {tr(currentLang, 'admChartYearBadge')}
             </span>
           </div>
 
-          <div className="grid grid-cols-5 gap-3 items-end h-48 pt-4 px-2">
+          <div className="grid grid-cols-5 gap-3 items-end h-52 pt-4 px-2">
             {YEARLY_TREND.map((item) => {
-              const heightPct = Math.round((item.count / maxYear) * 100);
+              const heightPct = Math.round(
+                (item.count / Math.max(1, maxYear * 1.08)) * 100
+              );
               return (
                 <div
                   key={item.year}
-                  className="flex flex-col items-center justify-end h-full gap-1.5"
+                  className="flex flex-col items-center justify-end h-full space-y-2"
                 >
                   <span className="text-xs font-bold text-[#005EA8]">
                     {item.count}
                   </span>
-                  <div className="w-full max-w-[44px] h-32 rounded-t-xl bg-[#D8F3FF]/70 border border-[#96D4F2] flex items-end p-0.5">
-                    <div
-                      className="w-full rounded-t-lg bg-gradient-to-t from-[#005EA8] via-[#2795E8] to-[#38BDF8] transition-all duration-500"
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </div>
+                  <div
+                    className="w-full max-w-[44px] rounded-t-2xl bg-gradient-to-b from-[#38BDF8] via-[#005EA8] to-[#004A85] border border-white/80 shadow-md transition-all duration-500"
+                    style={{ height: `${heightPct}%` }}
+                  />
                   <span className="text-xs font-semibold text-[#0B253A]">
                     {item.year}
                   </span>
                 </div>
               );
             })}
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-white/80 border border-[#B8DFF2] text-xs text-[#24435C]">
+            <strong>{tr(currentLang, 'admTopProdiLabel')}</strong>{' '}
+            {prodiCounts.map((item) => `${item.prodi} (${item.count})`).join(', ')}
+            .
           </div>
         </section>
       </div>

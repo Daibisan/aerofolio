@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useScrollLock } from '../../hooks/useScrollLock';
 
 interface WorkspaceModalProps {
@@ -27,9 +28,9 @@ export function WorkspaceModal({
     return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -51,6 +52,7 @@ export function WorkspaceModal({
         </div>
         <div className="space-y-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
