@@ -84,7 +84,7 @@ const getPublicPortfolioByNim = async (nim: string) => {
         orderBy: { created_at: "desc" },
       },
       community_services: {
-        orderBy: { event_date: "desc" },
+        orderBy: { created_at: "desc" },
       },
     },
   });
@@ -121,13 +121,13 @@ const getPublicPortfolioByNim = async (nim: string) => {
       id: t.id,
       title: t.name,
       organizer: t.organizer,
-      year: Number.parseInt(t.membership_period, 10) || t.created_at.getFullYear(),
+      activity_period: t.activity_period,
       evidence_urls: t.evidence_urls,
     })),
     community_services: profile.community_services.map((cs) => ({
       id: cs.id,
       title: cs.name,
-      year: cs.event_date.getFullYear(),
+      event_date: cs.event_date,
       description: cs.description,
       evidence_urls: cs.evidence_urls,
     })),

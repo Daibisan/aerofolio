@@ -31,7 +31,7 @@ describe("Student Trainings CRUD (/api/students/me/trainings)", () => {
       .set("Authorization", `Bearer ${token}`)
       .field("title", "Cloud Architecting Bootcamp")
       .field("organizer", "Dicoding Indonesia")
-      .field("year", "2026")
+      .field("activity_period", "10 Jan 2026 - 20 Feb 2026")
       .attach("evidence", Buffer.from("pdf-train-1"), {
         filename: "train1.pdf",
         contentType: "application/pdf",
@@ -42,6 +42,7 @@ describe("Student Trainings CRUD (/api/students/me/trainings)", () => {
       });
 
     expect(createRes.status).toBe(201);
+    expect(createRes.body.data.activity_period).toBe("10 Jan 2026 - 20 Feb 2026");
     expect(createRes.body.data.evidence_urls).toHaveLength(2);
     const id = createRes.body.data.id as string;
     createdFiles.push(...(createRes.body.data.evidence_urls as string[]));
@@ -55,9 +56,11 @@ describe("Student Trainings CRUD (/api/students/me/trainings)", () => {
     const patchRes = await request(app)
       .patch(`/api/students/me/trainings/${id}`)
       .set("Authorization", `Bearer ${token}`)
-      .field("title", "Cloud Architecting Pro");
+      .field("title", "Cloud Architecting Pro")
+      .field("activity_period", "10 Jan 2026 - 28 Feb 2026");
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.title).toBe("Cloud Architecting Pro");
+    expect(patchRes.body.data.activity_period).toBe("10 Jan 2026 - 28 Feb 2026");
     expect(patchRes.body.data.evidence_urls).toHaveLength(2);
 
     const deleteRes = await request(app)
@@ -75,7 +78,7 @@ describe("Student Trainings CRUD (/api/students/me/trainings)", () => {
       .set("Authorization", `Bearer ${ownerToken}`)
       .field("title", "AWS Workshop")
       .field("organizer", "AWS")
-      .field("year", "2026");
+      .field("activity_period", "05 Mar 2026 - 07 Mar 2026");
 
     expect(createRes.status).toBe(201);
     expect(createRes.body.data.evidence_urls).toEqual([]);

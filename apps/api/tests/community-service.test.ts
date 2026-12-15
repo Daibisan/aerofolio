@@ -30,7 +30,7 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
       .post("/api/students/me/community-services")
       .set("Authorization", `Bearer ${token}`)
       .field("title", "Pelatihan Literasi Digital UMKM")
-      .field("year", "2026")
+      .field("event_date", "12 Apr 2026 - 14 Apr 2026")
       .field("description", "Pendampingan 30 UMKM")
       .attach("evidence", Buffer.from("pdf-cs-1"), {
         filename: "cs1.pdf",
@@ -42,6 +42,7 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
       });
 
     expect(createRes.status).toBe(201);
+    expect(createRes.body.data.event_date).toBe("12 Apr 2026 - 14 Apr 2026");
     expect(createRes.body.data.evidence_urls).toHaveLength(2);
     const id = createRes.body.data.id as string;
     createdFiles.push(...(createRes.body.data.evidence_urls as string[]));
@@ -55,9 +56,11 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
     const patchRes = await request(app)
       .patch(`/api/students/me/community-services/${id}`)
       .set("Authorization", `Bearer ${token}`)
-      .field("title", "Pelatihan Literasi Digital UMKM Lanjutan");
+      .field("title", "Pelatihan Literasi Digital UMKM Lanjutan")
+      .field("event_date", "12 Apr 2026 - 15 Apr 2026");
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.title).toBe("Pelatihan Literasi Digital UMKM Lanjutan");
+    expect(patchRes.body.data.event_date).toBe("12 Apr 2026 - 15 Apr 2026");
     expect(patchRes.body.data.evidence_urls).toHaveLength(2);
 
     const deleteRes = await request(app)
@@ -74,7 +77,7 @@ describe("Student Community Services CRUD (/api/students/me/community-services)"
       .post("/api/students/me/community-services")
       .set("Authorization", `Bearer ${ownerToken}`)
       .field("title", "Bakti Sosial")
-      .field("year", "2026");
+      .field("event_date", "20 Mei 2026 - 21 Mei 2026");
 
     expect(createRes.status).toBe(201);
     expect(createRes.body.data.evidence_urls).toEqual([]);

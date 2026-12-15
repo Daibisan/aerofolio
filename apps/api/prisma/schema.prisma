@@ -112,7 +112,7 @@ model StudentTraining {
   student_profile_id String   @db.Uuid
   name               String
   organizer          String
-  membership_period  String
+  activity_period    String
   evidence_urls      String[] @default([])
   created_at         DateTime @default(now())
   updated_at         DateTime @updatedAt
@@ -126,7 +126,7 @@ model StudentCommunityService {
   id                 String   @id @default(uuid()) @db.Uuid
   student_profile_id String   @db.Uuid
   name               String
-  event_date         DateTime @db.Date
+  event_date         String
   description        String?  @db.Text
   evidence_urls      String[] @default([])
   created_at         DateTime @default(now())

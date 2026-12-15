@@ -75,7 +75,7 @@ Table student_trainings {
   student_profile_id uuid [not null, ref: > student_profiles.id]
   name varchar [not null]
   organizer varchar [not null]
-  membership_period varchar [not null]
+  activity_period varchar [not null]
   evidence_urls varchar[] [note: 'Daftar URL atau path file sertifikat']
   created_at timestamp [default: `now()`]
   updated_at timestamp [default: `now()`]
@@ -85,7 +85,7 @@ Table student_community_services {
   id uuid [pk]
   student_profile_id uuid [not null, ref: > student_profiles.id]
   name varchar [not null, note: 'Nama kegiatan pengabdian masyarakat']
-  event_date date [not null]
+  event_date varchar [not null]
   description text
   evidence_urls varchar[] [note: 'Daftar URL atau path file dokumentasi']
   created_at timestamp [default: `now()`]
