@@ -58,3 +58,7 @@ pnpm --filter api dev
 pnpm --filter api typecheck
 pnpm --filter api build
 pnpm --filter api test
+
+# Check & Delete orphan files in /uploads
+pnpm --filter uploads:check
+pnpm --filter uploads:clean
