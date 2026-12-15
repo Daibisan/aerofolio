@@ -5,6 +5,8 @@ import { tr } from '../../i18n/dictionary';
 import { studentApi, ApiError } from '../../services/api';
 import { WorkspaceModal } from '../common/WorkspaceModal';
 
+const ITEMS_PER_PAGE = 4;
+
 function getOrgYearRange(): string[] {
   const currentYear = new Date().getFullYear();
   const years: string[] = [];
@@ -32,6 +34,7 @@ export function StudentOrganizationsPage() {
     showToast,
   } = useApp();
 
+  const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -42,6 +45,16 @@ export function StudentOrganizationsPage() {
   const [desc, setDesc] = useState('');
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(organizations.length / ITEMS_PER_PAGE)
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const pageItems = organizations.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
 
   const years = getOrgYearRange();
   const filteredEndYears = years.filter(
@@ -156,7 +169,7 @@ export function StudentOrganizationsPage() {
         </div>
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {organizations.map((o) => (
+          {pageItems.map((o) => (
             <article
               key={o.id}
               className="card-aero-sub card-aero-hover p-6 flex flex-col justify-between space-y-4"
@@ -209,6 +222,30 @@ export function StudentOrganizationsPage() {
             </article>
           ))}
         </section>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            disabled={safePage === 1}
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'prev')}
+          </button>
+          <span className="px-3 text-xs font-semibold text-[#0B253A]">
+            {tr(currentLang, 'pageOf', safePage, totalPages)}
+          </span>
+          <button
+            type="button"
+            disabled={safePage === totalPages}
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            className="page-btn"
+          >
+            {tr(currentLang, 'next')}
+          </button>
+        </div>
       )}
 
       <WorkspaceModal
