@@ -43,6 +43,8 @@ export function StudentAchievementsPage() {
   const [organizer, setOrganizer] = useState('');
   const [year, setYear] = useState('2026');
   const [rank, setRank] = useState('');
+  const [existingFiles, setExistingFiles] = useState<string[]>([]);
+  const [removedFiles, setRemovedFiles] = useState<string[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -70,6 +72,9 @@ export function StudentAchievementsPage() {
     safePage * ITEMS_PER_PAGE
   );
 
+  const keptExisting = existingFiles.filter((url) => !removedFiles.includes(url));
+  const totalFilesCount = keptExisting.length + evidenceFiles.length;
+
   const openAddModal = () => {
     setEditingId(null);
     setTitle('');
@@ -78,6 +83,8 @@ export function StudentAchievementsPage() {
     setOrganizer('');
     setYear('2026');
     setRank('');
+    setExistingFiles([]);
+    setRemovedFiles([]);
     setEvidenceFiles([]);
     setModalOpen(true);
   };
@@ -90,17 +97,29 @@ export function StudentAchievementsPage() {
     setOrganizer(ach.organizer);
     setYear(ach.year);
     setRank(ach.rank);
+    setExistingFiles(ach.files || []);
+    setRemovedFiles([]);
     setEvidenceFiles([]);
     setModalOpen(true);
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editingId && evidenceFiles.length === 0) {
+
+    if (totalFilesCount === 0) {
       showToast(
         currentLang === 'id'
           ? 'File sertifikat bukti wajib diunggah.'
           : 'Evidence certificate file is required.'
+      );
+      return;
+    }
+
+    if (totalFilesCount > 5) {
+      showToast(
+        currentLang === 'id'
+          ? 'Maksimal 5 file bukti yang dapat dilampirkan.'
+          : 'Maximum 5 evidence files allowed.'
       );
       return;
     }
@@ -112,8 +131,13 @@ export function StudentAchievementsPage() {
     fd.append('organizer', organizer.trim());
     fd.append('year', year);
     fd.append('rank_obtained', rank.trim() || 'Peserta');
-    if (evidenceFiles[0]) {
-      fd.append('evidence', evidenceFiles[0]);
+
+    evidenceFiles.forEach((file) => {
+      fd.append('evidence', file);
+    });
+
+    if (editingId && removedFiles.length > 0) {
+      fd.append('remove_evidence_urls', JSON.stringify(removedFiles));
     }
 
     try {
@@ -464,16 +488,47 @@ export function StudentAchievementsPage() {
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
               {tr(currentLang, 'achFormFiles')}
             </label>
+
+            {editingId && keptExisting.length > 0 && (
+              <div className="space-y-1 mb-2">
+                <p className="text-[11px] font-medium text-[#3E5C76]">
+                  {currentLang === 'id'
+                    ? 'File tersimpan saat ini:'
+                    : 'Currently saved files:'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {keptExisting.map((url) => (
+                    <span
+                      key={url}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#B8DFF2] text-[11px] font-medium text-[#0B253A]"
+                    >
+                      📄 {url.split('/').pop()}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRemovedFiles((prev) => [...prev, url])
+                        }
+                        className="text-[#BE123C] font-bold hover:opacity-75 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <input
               type="file"
               multiple
-              required={!editingId && evidenceFiles.length === 0}
+              required={totalFilesCount === 0}
               accept=".png,.jpg,.jpeg,.pdf"
               onChange={(e) => {
                 const picked = Array.from(e.target.files || []);
                 if (picked.length > 0) {
                   setEvidenceFiles((prev) => [...prev, ...picked]);
                 }
+                e.target.value = '';
               }}
               className="input-glass pt-2 text-xs"
             />

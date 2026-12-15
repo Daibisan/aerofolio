@@ -320,39 +320,47 @@ export function PortfolioShell() {
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {displayedOrgs.map((org, idx) => (
-                      <div
-                        key={org.id || `${org.name}-${idx}`}
-                        className="p-3 rounded-xl bg-[#F2F8FC]/90 border border-[#B8DFF2] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div className="space-y-0.5">
-                          <h3 className="text-xs sm:text-sm font-semibold text-[#0B253A]">
-                            {org.role} — {org.name}
-                          </h3>
-                          <p className="text-[11px] font-medium text-[#005EA8]">
-                            {org.period}
-                          </p>
-                          {org.desc && (
-                            <p className="text-[11px] text-[#3E5C76] leading-relaxed">
-                              {org.desc}
+                    {displayedOrgs.map((org, idx) => {
+                      const orgFiles = org.files?.length
+                        ? org.files
+                        : org.certFile
+                          ? [org.certFile]
+                          : [];
+                      return (
+                        <div
+                          key={org.id || `${org.name}-${idx}`}
+                          className="p-3 rounded-xl bg-[#F2F8FC]/90 border border-[#B8DFF2] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <div className="space-y-0.5">
+                            <h3 className="text-xs sm:text-sm font-semibold text-[#0B253A]">
+                              {org.role} — {org.name}
+                            </h3>
+                            <p className="text-[11px] font-medium text-[#005EA8]">
+                              {org.period}
                             </p>
+                            {org.desc && (
+                              <p className="text-[11px] text-[#3E5C76] leading-relaxed">
+                                {org.desc}
+                              </p>
+                            )}
+                          </div>
+                          {orgFiles.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openDocPreview(
+                                  `${org.role} — ${org.name}`,
+                                  orgFiles
+                                )
+                              }
+                              className="button-glass-tactile text-[11px] h-7 px-3 shrink-0 no-print"
+                            >
+                              📜 {tr(currentLang, 'viewSkBtn')} ({orgFiles.length})
+                            </button>
                           )}
                         </div>
-                        {org.hasCert && org.certFile && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openDocPreview(`${org.role} — ${org.name}`, [
-                                org.certFile,
-                              ])
-                            }
-                            className="button-glass-tactile text-[11px] h-7 px-3 shrink-0 no-print"
-                          >
-                            📜 {tr(currentLang, 'viewSkBtn')}
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -371,32 +379,39 @@ export function PortfolioShell() {
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {displayedTrainings.map((trn, idx) => (
-                      <div
-                        key={trn.id || `${trn.title}-${idx}`}
-                        className="p-3 rounded-xl bg-[#F2F8FC]/90 border border-[#B8DFF2] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div>
-                          <h3 className="text-xs sm:text-sm font-semibold text-[#0B253A]">
-                            {trn.title}
-                          </h3>
-                          <p className="text-[11px] text-[#3E5C76]">
-                            {trn.organizer} • {trn.date}
-                          </p>
+                    {displayedTrainings.map((trn, idx) => {
+                      const trnFiles = trn.files?.length
+                        ? trn.files
+                        : trn.certFile
+                          ? [trn.certFile]
+                          : [];
+                      return (
+                        <div
+                          key={trn.id || `${trn.title}-${idx}`}
+                          className="p-3 rounded-xl bg-[#F2F8FC]/90 border border-[#B8DFF2] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <div>
+                            <h3 className="text-xs sm:text-sm font-semibold text-[#0B253A]">
+                              {trn.title}
+                            </h3>
+                            <p className="text-[11px] text-[#3E5C76]">
+                              {trn.organizer} • {trn.date}
+                            </p>
+                          </div>
+                          {trnFiles.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openDocPreview(trn.title, trnFiles)
+                              }
+                              className="button-glass-tactile text-[11px] h-7 px-3 shrink-0 no-print"
+                            >
+                              📜 {tr(currentLang, 'viewCertBtn')} ({trnFiles.length})
+                            </button>
+                          )}
                         </div>
-                        {trn.certFile && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openDocPreview(trn.title, [trn.certFile])
-                            }
-                            className="button-glass-tactile text-[11px] h-7 px-3 shrink-0 no-print"
-                          >
-                            📜 {tr(currentLang, 'viewCertBtn')}
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </section>

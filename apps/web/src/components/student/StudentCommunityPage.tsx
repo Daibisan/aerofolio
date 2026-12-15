@@ -21,6 +21,8 @@ export function StudentCommunityPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('2026');
+  const [existingFiles, setExistingFiles] = useState<string[]>([]);
+  const [removedFiles, setRemovedFiles] = useState<string[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,17 +36,24 @@ export function StudentCommunityPage() {
     safePage * ITEMS_PER_PAGE
   );
 
+  const keptExisting = existingFiles.filter((url) => !removedFiles.includes(url));
+  const totalFilesCount = keptExisting.length + evidenceFiles.length;
+
   const openModal = (item?: CommunityServiceItem) => {
     if (item) {
       setEditingId(item.id ?? null);
       setTitle(item.title);
       const matchYear = item.date.match(/\b(19|20)\d{2}\b/)?.[0] || '2026';
       setYear(matchYear);
+      setExistingFiles(item.files || []);
+      setRemovedFiles([]);
       setEvidenceFiles([]);
     } else {
       setEditingId(null);
       setTitle('');
       setYear('2026');
+      setExistingFiles([]);
+      setRemovedFiles([]);
       setEvidenceFiles([]);
     }
     setModalOpen(true);
@@ -52,10 +61,27 @@ export function StudentCommunityPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+
+    if (totalFilesCount > 5) {
+      showToast(
+        currentLang === 'id'
+          ? 'Maksimal 5 file bukti yang dapat dilampirkan.'
+          : 'Maximum 5 evidence files allowed.'
+      );
+      return;
+    }
+
     const fd = new FormData();
     fd.append('title', title.trim());
     fd.append('year', year);
-    if (evidenceFiles[0]) fd.append('evidence', evidenceFiles[0]);
+
+    evidenceFiles.forEach((file) => {
+      fd.append('evidence', file);
+    });
+
+    if (editingId && removedFiles.length > 0) {
+      fd.append('remove_evidence_urls', JSON.stringify(removedFiles));
+    }
 
     try {
       setSubmitting(true);
@@ -242,6 +268,36 @@ export function StudentCommunityPage() {
                 {tr(currentLang, 'optionalLabel')}
               </span>
             </label>
+
+            {editingId && keptExisting.length > 0 && (
+              <div className="space-y-1 mb-2">
+                <p className="text-[11px] font-medium text-[#3E5C76]">
+                  {currentLang === 'id'
+                    ? 'File tersimpan saat ini:'
+                    : 'Currently saved files:'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {keptExisting.map((url) => (
+                    <span
+                      key={url}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#B8DFF2] text-[11px] font-medium text-[#0B253A]"
+                    >
+                      📄 {url.split('/').pop()}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRemovedFiles((prev) => [...prev, url])
+                        }
+                        className="text-[#BE123C] font-bold hover:opacity-75 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <input
               type="file"
               multiple
@@ -251,6 +307,7 @@ export function StudentCommunityPage() {
                 if (picked.length > 0) {
                   setEvidenceFiles((prev) => [...prev, ...picked]);
                 }
+                e.target.value = '';
               }}
               className="input-glass pt-2 text-xs"
             />

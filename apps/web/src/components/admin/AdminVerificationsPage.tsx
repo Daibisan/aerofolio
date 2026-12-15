@@ -205,7 +205,12 @@ export function AdminVerificationsPage() {
         Math.max(0, activeFiles.length - 1),
     );
     const currentFileName = activeFiles[safeFileIdx] || "";
+    const isRealAsset =
+        currentFileName.startsWith("/uploads/") ||
+        currentFileName.startsWith("http://") ||
+        currentFileName.startsWith("https://");
     const isImageFile = /\.(jpg|jpeg|png|webp)$/i.test(currentFileName);
+    const isPdfFile = /\.pdf$/i.test(currentFileName);
     const useGridFiles = activeFiles.length >= 3;
 
     return (
@@ -474,36 +479,91 @@ export function AdminVerificationsPage() {
                                 </span>
                             </div>
 
-                            <div className="rounded-2xl bg-white border border-[#B8DFF2] p-5 text-center space-y-2 shadow-xs">
-                                <div className="aero-orb-icon w-11 h-11 bg-gradient-to-b from-[#38BDF8] to-[#005EA8] text-white text-lg mx-auto">
-                                    {isImageFile ? "🖼️" : "📜"}
+                            {isRealAsset ? (
+                                <div
+                                    onClick={() =>
+                                        openDocPreview(
+                                            selectedAch.title,
+                                            activeFiles,
+                                            safeFileIdx,
+                                        )
+                                    }
+                                    title={
+                                        currentLang === "id"
+                                            ? "Klik untuk memperbesar"
+                                            : "Click to enlarge"
+                                    }
+                                    className="rounded-2xl bg-white border border-[#B8DFF2] overflow-hidden shadow-xs cursor-pointer group relative"
+                                >
+                                    {isImageFile ? (
+                                        <img
+                                            src={currentFileName}
+                                            alt={
+                                                currentFileName
+                                                    .split("/")
+                                                    .pop() || selectedAch.title
+                                            }
+                                            className="w-full h-48 object-contain bg-[#F8FBFD] group-hover:scale-[1.02] transition-transform"
+                                        />
+                                    ) : isPdfFile ? (
+                                        <iframe
+                                            src={`${currentFileName}#toolbar=0&navpanes=0`}
+                                            title={
+                                                currentFileName
+                                                    .split("/")
+                                                    .pop() || selectedAch.title
+                                            }
+                                            className="w-full h-48 pointer-events-none"
+                                        />
+                                    ) : (
+                                        <div className="p-5 text-center space-y-2">
+                                            <div className="aero-orb-icon w-11 h-11 bg-gradient-to-b from-[#38BDF8] to-[#005EA8] text-white text-lg mx-auto">
+                                                📄
+                                            </div>
+                                            <p className="text-xs font-semibold text-[#0B253A] truncate">
+                                                {currentFileName
+                                                    .split("/")
+                                                    .pop()}
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
-                                <p className="text-xs font-semibold text-[#005EA8]">
-                                    {selectedAch.organizer}
-                                </p>
-                                <p className="text-sm font-bold text-[#0B253A]">
-                                    {selectedAch.title}
-                                </p>
-                                <p className="text-xs text-[#3E5C76]">
-                                    {label(
-                                        "admModalRecipient",
-                                        currentLang === "id"
-                                            ? "Nama Penerima"
-                                            : "Recipient",
-                                    )}
-                                    : <strong>{selectedAch.studentName}</strong>{" "}
-                                    ({selectedAch.nim})
-                                </p>
-                                <p className="text-xs font-semibold text-[#1B7A2F]">
-                                    {label(
-                                        "admModalAchievement",
-                                        currentLang === "id"
-                                            ? "Capaian"
-                                            : "Achievement",
-                                    )}
-                                    : {selectedAch.rank} • {selectedAch.year}
-                                </p>
-                            </div>
+                            ) : (
+                                <div className="rounded-2xl bg-white border border-[#B8DFF2] p-5 text-center space-y-2 shadow-xs">
+                                    <div className="aero-orb-icon w-11 h-11 bg-gradient-to-b from-[#38BDF8] to-[#005EA8] text-white text-lg mx-auto">
+                                        {isImageFile ? "🖼️" : "📜"}
+                                    </div>
+                                    <p className="text-xs font-semibold text-[#005EA8]">
+                                        {selectedAch.organizer}
+                                    </p>
+                                    <p className="text-sm font-bold text-[#0B253A]">
+                                        {selectedAch.title}
+                                    </p>
+                                    <p className="text-xs text-[#3E5C76]">
+                                        {label(
+                                            "admModalRecipient",
+                                            currentLang === "id"
+                                                ? "Nama Penerima"
+                                                : "Recipient",
+                                        )}
+                                        :{" "}
+                                        <strong>
+                                            {selectedAch.studentName}
+                                        </strong>{" "}
+                                        ({selectedAch.nim})
+                                    </p>
+                                    <p className="text-xs font-semibold text-[#1B7A2F]">
+                                        {label(
+                                            "admModalAchievement",
+                                            currentLang === "id"
+                                                ? "Capaian"
+                                                : "Achievement",
+                                        )}
+                                        : {selectedAch.rank} •{" "}
+                                        {selectedAch.year}
+                                    </p>
+                                </div>
+                            )}
 
                             <div
                                 className={`grid gap-1.5 ${
