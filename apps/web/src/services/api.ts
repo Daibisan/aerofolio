@@ -166,29 +166,6 @@ function normalizeEvidenceUrls(raw: {
     return [];
 }
 
-function formatIsoDateDisplay(rawDate: string): string {
-    const isoMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (!isoMatch) return rawDate;
-    const months = [
-        "Januari",
-        "Februari",
-        "Maret",
-        "April",
-        "Mei",
-        "Juni",
-        "Juli",
-        "Agustus",
-        "September",
-        "Oktober",
-        "November",
-        "Desember",
-    ];
-    const year = isoMatch[1];
-    const monthIdx = Number(isoMatch[2]) - 1;
-    const day = String(Number(isoMatch[3]));
-    return `${day} ${months[monthIdx] || isoMatch[2]} ${year}`;
-}
-
 export function mapAchievementFromApi(
     raw: {
         id: string;
@@ -255,26 +232,18 @@ export function mapTrainingFromApi(raw: {
     id: string;
     title: string;
     organizer: string;
-    membership_period?: string | null;
+    activity_period?: string | null;
     year?: number | null;
-    start_date?: string | null;
-    end_date?: string | null;
     evidence_urls?: string[] | null;
     evidence_url?: string | null;
 }): TrainingItem {
-    const period =
-        raw.membership_period ||
-        (raw.end_date && raw.start_date && raw.end_date !== raw.start_date
-            ? `${raw.start_date} – ${raw.end_date}`
-            : raw.start_date || (raw.year ? String(raw.year) : ""));
+    const period = raw.activity_period || (raw.year ? String(raw.year) : "");
     const files = normalizeEvidenceUrls(raw);
     return {
         id: raw.id,
         title: raw.title,
         organizer: raw.organizer,
-        membershipPeriod: period,
-        startDate: raw.start_date || "",
-        endDate: raw.end_date || "",
+        activityPeriod: period,
         date: period,
         certFile: files[0] || "",
         files,
@@ -286,24 +255,16 @@ export function mapCommunityFromApi(raw: {
     title: string;
     event_date?: string | null;
     year?: number | null;
-    start_date?: string | null;
-    end_date?: string | null;
     description?: string | null;
     evidence_urls?: string[] | null;
     evidence_url?: string | null;
 }): CommunityServiceItem {
-    const rawDate =
-        raw.event_date || raw.start_date || (raw.year ? String(raw.year) : "");
-    const inputDate = /^\d{4}-\d{2}-\d{2}/.test(rawDate)
-        ? rawDate.slice(0, 10)
-        : "";
+    const period = raw.event_date || (raw.year ? String(raw.year) : "");
     return {
         id: raw.id,
         title: raw.title,
-        eventDate: inputDate,
-        startDate: inputDate,
-        endDate: raw.end_date || "",
-        date: formatIsoDateDisplay(rawDate),
+        eventDate: period,
+        date: period,
         desc: raw.description || "",
         files: normalizeEvidenceUrls(raw),
     };
@@ -431,7 +392,7 @@ export const portfolioApi = {
                     id: string;
                     title: string;
                     organizer: string;
-                    membership_period?: string | null;
+                    activity_period?: string | null;
                     year?: number | null;
                     evidence_urls?: string[] | null;
                     evidence_url?: string | null;
@@ -595,7 +556,7 @@ export const studentApi = {
                 id: string;
                 title: string;
                 organizer: string;
-                membership_period?: string | null;
+                activity_period?: string | null;
                 year?: number | null;
                 evidence_urls?: string[] | null;
                 evidence_url?: string | null;
