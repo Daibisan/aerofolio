@@ -43,6 +43,8 @@ export function StudentOrganizationsPage() {
   const [endYear, setEndYear] = useState('');
   const [isCurrent, setIsCurrent] = useState(false);
   const [desc, setDesc] = useState('');
+  const [existingFiles, setExistingFiles] = useState<string[]>([]);
+  const [removedFiles, setRemovedFiles] = useState<string[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -61,9 +63,17 @@ export function StudentOrganizationsPage() {
     (y) => !startYear || Number(y) >= Number(startYear)
   );
 
+  const keptExisting = existingFiles.filter((url) => !removedFiles.includes(url));
+  const totalFilesCount = keptExisting.length + evidenceFiles.length;
+
   const openModal = (org?: OrganizationItem) => {
     if (org) {
       const parsed = parseOrganizationPeriod(org.period);
+      const currentFiles = org.files?.length
+        ? org.files
+        : org.certFile
+          ? [org.certFile]
+          : [];
       setEditingId(org.id ?? null);
       setName(org.name);
       setRole(org.role);
@@ -71,6 +81,8 @@ export function StudentOrganizationsPage() {
       setEndYear(parsed.endYear);
       setIsCurrent(parsed.isCurrent);
       setDesc(org.desc);
+      setExistingFiles(currentFiles);
+      setRemovedFiles([]);
       setEvidenceFiles([]);
     } else {
       setEditingId(null);
@@ -80,6 +92,8 @@ export function StudentOrganizationsPage() {
       setEndYear('');
       setIsCurrent(false);
       setDesc('');
+      setExistingFiles([]);
+      setRemovedFiles([]);
       setEvidenceFiles([]);
     }
     setModalOpen(true);
@@ -87,6 +101,16 @@ export function StudentOrganizationsPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+
+    if (totalFilesCount > 5) {
+      showToast(
+        currentLang === 'id'
+          ? 'Maksimal 5 file bukti yang dapat dilampirkan.'
+          : 'Maximum 5 evidence files allowed.'
+      );
+      return;
+    }
+
     const presentLabel = currentLang === 'id' ? 'Sekarang' : 'Present';
     const period = isCurrent
       ? `${startYear} - ${presentLabel}`
@@ -99,7 +123,14 @@ export function StudentOrganizationsPage() {
     fd.append('role', role.trim());
     fd.append('period', period);
     if (desc.trim()) fd.append('description', desc.trim());
-    if (evidenceFiles[0]) fd.append('evidence', evidenceFiles[0]);
+
+    evidenceFiles.forEach((file) => {
+      fd.append('evidence', file);
+    });
+
+    if (editingId && removedFiles.length > 0) {
+      fd.append('remove_evidence_urls', JSON.stringify(removedFiles));
+    }
 
     try {
       setSubmitting(true);
@@ -169,58 +200,71 @@ export function StudentOrganizationsPage() {
         </div>
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {pageItems.map((o) => (
-            <article
-              key={o.id}
-              className="card-aero-sub card-aero-hover p-6 flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="badge-aqua text-xs">{o.period}</span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openModal(o)}
-                      className="button-glass-tactile text-xs h-8 px-3"
-                    >
-                      ✏️ {tr(currentLang, 'edit')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(o.id)}
-                      className="button-glass-tactile text-xs h-8 px-2.5 text-[#BE123C] border-[#FDA4AF]"
-                    >
-                      🗑️
-                    </button>
+          {pageItems.map((o) => {
+            const orgFiles = o.files?.length
+              ? o.files
+              : o.certFile
+                ? [o.certFile]
+                : [];
+            return (
+              <article
+                key={o.id}
+                className="card-aero-sub card-aero-hover p-6 flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="badge-aqua text-xs">{o.period}</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openModal(o)}
+                        className="button-glass-tactile text-xs h-8 px-3"
+                      >
+                        ✏️ {tr(currentLang, 'edit')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(o.id)}
+                        className="button-glass-tactile text-xs h-8 px-2.5 text-[#BE123C] border-[#FDA4AF]"
+                      >
+                        🗑️
+                      </button>
+                    </div>
                   </div>
+                  <h3 className="text-lg font-semibold text-[#0B253A]">
+                    {o.name}
+                  </h3>
+                  <p className="text-sm font-semibold text-[#005EA8]">
+                    {o.role}
+                  </p>
+                  <p className="text-sm text-[#3E5C76] leading-relaxed">
+                    {o.desc}
+                  </p>
                 </div>
-                <h3 className="text-lg font-semibold text-[#0B253A]">{o.name}</h3>
-                <p className="text-sm font-semibold text-[#005EA8]">{o.role}</p>
-                <p className="text-sm text-[#3E5C76] leading-relaxed">{o.desc}</p>
-              </div>
 
-              <div className="pt-3 border-t border-[#B8DFF2] flex items-center justify-between gap-2">
-                {o.hasCert && o.certFile ? (
-                  <>
-                    <span className="badge-verified text-xs">
-                      {tr(currentLang, 'orgCertAttached')}
+                <div className="pt-3 border-t border-[#B8DFF2] flex items-center justify-between gap-2">
+                  {orgFiles.length > 0 ? (
+                    <>
+                      <span className="badge-verified text-xs">
+                        {tr(currentLang, 'orgCertAttached')} ({orgFiles.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openDocPreview(o.name, orgFiles)}
+                        className="button-glass-tactile text-xs h-8 px-3.5"
+                      >
+                        📜 {tr(currentLang, 'viewCert')}
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-xs text-[#3E5C76] italic">
+                      {tr(currentLang, 'orgNoCert')}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => openDocPreview(o.name, [o.certFile])}
-                      className="button-glass-tactile text-xs h-8 px-3.5"
-                    >
-                      📜 {tr(currentLang, 'viewCert')}
-                    </button>
-                  </>
-                ) : (
-                  <span className="text-xs text-[#3E5C76] italic">
-                    {tr(currentLang, 'orgNoCert')}
-                  </span>
-                )}
-              </div>
-            </article>
-          ))}
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </section>
       )}
 
@@ -393,6 +437,36 @@ export function StudentOrganizationsPage() {
                 {tr(currentLang, 'optionalLabel')}
               </span>
             </label>
+
+            {editingId && keptExisting.length > 0 && (
+              <div className="space-y-1 mb-2">
+                <p className="text-[11px] font-medium text-[#3E5C76]">
+                  {currentLang === 'id'
+                    ? 'File tersimpan saat ini:'
+                    : 'Currently saved files:'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {keptExisting.map((url) => (
+                    <span
+                      key={url}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#B8DFF2] text-[11px] font-medium text-[#0B253A]"
+                    >
+                      📄 {url.split('/').pop()}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRemovedFiles((prev) => [...prev, url])
+                        }
+                        className="text-[#BE123C] font-bold hover:opacity-75 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <input
               type="file"
               multiple
@@ -402,6 +476,7 @@ export function StudentOrganizationsPage() {
                 if (picked.length > 0) {
                   setEvidenceFiles((prev) => [...prev, ...picked]);
                 }
+                e.target.value = '';
               }}
               className="input-glass pt-2 text-xs"
             />
