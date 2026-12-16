@@ -73,4 +73,5 @@ Once started, open **`http://localhost:5173`** in your browser.
 | `pnpm dev` | Start Vite dev server |
 | `pnpm build` | Type-check and build production assets |
 | `pnpm lint` | Run `oxlint` |
+| `pnpm typecheck` | Run Typecheck |
 | `pnpm preview` | Preview production build |
