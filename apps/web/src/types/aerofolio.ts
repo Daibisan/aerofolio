@@ -76,7 +76,7 @@ export interface TrainingItem {
   id?: string;
   title: string;
   organizer: string;
-  membershipPeriod?: string;
+  activityPeriod?: string;
   startDate?: string;
   endDate?: string;
   date: string;
