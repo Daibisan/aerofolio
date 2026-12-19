@@ -300,6 +300,54 @@ export function mapStudentProfileFromApi(raw: {
 // API Endpoints
 // ============================================================================
 
+export interface PortfolioDetailApiData {
+    full_name: string;
+    nim: string;
+    major: string;
+    avatar_url: string | null;
+    contact_email: string;
+    bio: string | null;
+    portfolio_visibility?: "public" | "private";
+    achievements: Array<{
+        id: string;
+        title: string;
+        category: string;
+        level: string;
+        organizer: string;
+        year: number;
+        rank_obtained?: string;
+        evidence_urls?: string[] | null;
+        evidence_url?: string | null;
+    }>;
+    organizations: Array<{
+        id: string;
+        organization_name: string;
+        role: string;
+        period: string;
+        description: string | null;
+        evidence_urls?: string[] | null;
+        evidence_url?: string | null;
+    }>;
+    trainings: Array<{
+        id: string;
+        title: string;
+        organizer: string;
+        activity_period?: string | null;
+        year?: number | null;
+        evidence_urls?: string[] | null;
+        evidence_url?: string | null;
+    }>;
+    community_services: Array<{
+        id: string;
+        title: string;
+        event_date?: string | null;
+        year?: number | null;
+        description?: string | null;
+        evidence_urls?: string[] | null;
+        evidence_url?: string | null;
+    }>;
+}
+
 export const authApi = {
     login: (body: { email: string; password: string }) =>
         apiFetch<{
@@ -361,52 +409,7 @@ export const portfolioApi = {
     getByNim: (nim: string) =>
         apiFetch<{
             success: true;
-            data: {
-                full_name: string;
-                nim: string;
-                major: string;
-                avatar_url: string | null;
-                contact_email: string;
-                bio: string | null;
-                achievements: Array<{
-                    id: string;
-                    title: string;
-                    category: string;
-                    level: string;
-                    organizer: string;
-                    year: number;
-                    rank_obtained?: string;
-                    evidence_urls?: string[] | null;
-                    evidence_url?: string | null;
-                }>;
-                organizations: Array<{
-                    id: string;
-                    organization_name: string;
-                    role: string;
-                    period: string;
-                    description: string | null;
-                    evidence_urls?: string[] | null;
-                    evidence_url?: string | null;
-                }>;
-                trainings: Array<{
-                    id: string;
-                    title: string;
-                    organizer: string;
-                    activity_period?: string | null;
-                    year?: number | null;
-                    evidence_urls?: string[] | null;
-                    evidence_url?: string | null;
-                }>;
-                community_services: Array<{
-                    id: string;
-                    title: string;
-                    event_date?: string | null;
-                    year?: number | null;
-                    description?: string | null;
-                    evidence_urls?: string[] | null;
-                    evidence_url?: string | null;
-                }>;
-            };
+            data: PortfolioDetailApiData;
         }>(`/api/portfolios/${encodeURIComponent(nim)}`),
 };
 
@@ -685,4 +688,11 @@ export const adminApi = {
             method: "PATCH",
             body: JSON.stringify({ rejection_reason }),
         }),
+    getPortfolioByNim: (nim: string) =>
+        apiFetch<{
+            success: true;
+            data: PortfolioDetailApiData & {
+                portfolio_visibility: "public" | "private";
+            };
+        }>(`/api/admin/portfolios/${encodeURIComponent(nim)}`),
 };
