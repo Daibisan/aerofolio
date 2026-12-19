@@ -24,13 +24,12 @@ aerofolio/
 │   └── shared/           # Shared Zod validation schemas & TypeScript types (@aerofolio/shared)
 ├── package.json          # Root pnpm workspace configuration & scripts
 └── pnpm-workspace.yaml   # Workspace package definitions
-
 ```
 
 For detailed setup, environment variables, and service-specific documentation, refer to each application's README:
 
-* **Frontend Guide**: [`apps/web/README.md`](https://www.google.com/search?q=./apps/web/README.md)
-* **Backend API Guide**: [`apps/api/README.md`](https://www.google.com/search?q=./apps/api/README.md)
+* **Frontend Guide**: [`apps/web/README.md`](./apps/web/README.md)
+* **Backend API Guide**: [`apps/api/README.md`](./apps/api/README.md)
 
 ---
 
@@ -51,20 +50,18 @@ For detailed setup, environment variables, and service-specific documentation, r
 
 ```bash
 pnpm install
-
 ```
 
 2. **Build the shared contract package** (`@aerofolio/shared`):
 
 ```bash
 pnpm build:shared
-
 ```
 
 3. **Configure & run each service**:
 
-* Follow [`apps/api/README.md`](https://www.google.com/search?q=./apps/api/README.md) to start PostgreSQL via Docker, configure `.env`, push/migrate the database schema, seed the admin user, and run the backend server (`http://localhost:3000`).
-* Follow [`apps/web/README.md`](https://www.google.com/search?q=./apps/web/README.md) to start the Vite development server (`http://localhost:5173`).
+* Follow [`apps/api/README.md`](./apps/api/README.md) to start PostgreSQL via Docker, configure `.env`, push/migrate the database schema, seed the admin user (and optional demo portfolio data), and run the backend server (`http://localhost:3000`).
+* Follow [`apps/web/README.md`](./apps/web/README.md) to start the Vite development server (`http://localhost:5173`).
 
 ---
 
@@ -90,7 +87,6 @@ You can run any package-specific script (including ones without a root alias, li
 
 ```bash
 pnpm --filter <package-name> <script>
-
 ```
 
 Workspace package names: `web` (`apps/web`), `api` (`apps/api`), and `@aerofolio/shared` (`packages/shared`).
@@ -113,3 +109,4 @@ pnpm --filter api test
 # Shared package (packages/shared)
 pnpm --filter @aerofolio/shared build
 pnpm --filter @aerofolio/shared typecheck
+```
