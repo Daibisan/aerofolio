@@ -2141,6 +2141,76 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /api/admin/portfolios/{nim}:
+    get:
+      tags: [Admin Dashboard & Verification]
+      summary: Detail portofolio mahasiswa untuk admin (termasuk mode private)
+      description: Mengembalikan detail portofolio mahasiswa berdasarkan NIM tanpa memfilter portfolio_visibility, khusus untuk peran admin.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: nim
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "1123091000001"
+      responses:
+        '200':
+          description: Detail portofolio mahasiswa berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/AdminPortfolioDetail'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unauthorized:
+                  summary: Token tidak valid / tidak ada
+                  value:
+                    success: false
+                    error: "Unauthorized"
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                forbidden:
+                  summary: Role bukan admin
+                  value:
+                    success: false
+                    error: "Forbidden"
+        '404':
+          description: Portfolio not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notFound:
+                  summary: Portofolio tidak ditemukan
+                  value:
+                    success: false
+                    error: "Portfolio not found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /api/admin/achievements/{id}/verify:
     patch:
       tags: [Admin Dashboard & Verification]
@@ -2620,6 +2690,16 @@ components:
                 items:
                   type: string
                 example: []
+
+    AdminPortfolioDetail:
+      allOf:
+        - $ref: '#/components/schemas/PublicPortfolioDetail'
+        - type: object
+          properties:
+            portfolio_visibility:
+              type: string
+              enum: [private, public]
+              example: "private"
 
     StudentProfileDetail:
       type: object

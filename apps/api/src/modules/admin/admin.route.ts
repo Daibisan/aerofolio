@@ -1,5 +1,6 @@
 import {
   adminAchievementsQuerySchema,
+  publicPortfolioNimParamSchema,
   rejectAchievementSchema,
   uuidParamSchema,
 } from "@aerofolio/shared";
@@ -9,6 +10,7 @@ import requireAuth from "../../middleware/requireAuth.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
 import {
   getAdminDashboard,
+  getAdminPortfolioByNim,
   listAdminAchievements,
   rejectAchievement,
   verifyAchievement,
@@ -23,6 +25,11 @@ router.get(
   "/achievements",
   validate({ query: adminAchievementsQuerySchema }),
   listAdminAchievements,
+);
+router.get(
+  "/portfolios/:nim",
+  validate({ params: publicPortfolioNimParamSchema }),
+  getAdminPortfolioByNim,
 );
 router.patch(
   "/achievements/:id/verify",

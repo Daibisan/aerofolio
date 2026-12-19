@@ -3,6 +3,7 @@ import type {
   RejectAchievementInput,
 } from "@aerofolio/shared";
 import type { Request, Response } from "express";
+import { portfolioService } from "../portfolio/portfolio.service.js";
 import { adminService } from "./admin.service.js";
 
 export const getAdminDashboard = async (_req: Request, res: Response) => {
@@ -22,6 +23,17 @@ export const listAdminAchievements = async (_req: Request, res: Response) => {
     success: true,
     data: result.data,
     meta: result.meta,
+  });
+};
+
+export const getAdminPortfolioByNim = async (req: Request, res: Response) => {
+  const data = await portfolioService.getAdminPortfolioByNim(
+    String(req.params.nim),
+  );
+
+  res.status(200).json({
+    success: true,
+    data,
   });
 };
 

@@ -5,13 +5,14 @@ import { deleteLocalFile } from "../src/utils/file.util.js";
 import { getAdminToken, seed } from "./test.util.js";
 
 const registerStudentAndSubmitAchievement = async () => {
+  const nim = seed.nim();
   const registerRes = await request(app)
     .post("/api/auth/register")
     .send({
       email: seed.email(),
       password: seed.password,
       full_name: seed.fullName(),
-      nim: seed.nim(),
+      nim,
       major: seed.major(),
     });
 
@@ -32,6 +33,7 @@ const registerStudentAndSubmitAchievement = async () => {
     });
 
   return {
+    nim,
     studentToken,
     achievementId: achRes.body.data.id as string,
     evidenceUrls: achRes.body.data.evidence_urls as string[],
@@ -151,6 +153,57 @@ describe("Admin Dashboard & Verification (/api/admin)", () => {
       )
       .set("Authorization", `Bearer ${adminToken}`);
 
+    expect(notFoundRes.status).toBe(404);
+  });
+
+  it("200: allows admin to view private student portfolio by NIM with verified achievements", async () => {
+    const adminToken = getAdminToken();
+    const { nim, achievementId, evidenceUrls } =
+      await registerStudentAndSubmitAchievement();
+    createdFiles.push(...evidenceUrls);
+
+    // Verifikasi prestasi agar muncul di detail portofolio
+    const verifyRes = await request(app)
+      .patch(`/api/admin/achievements/${achievementId}/verify`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(verifyRes.status).toBe(200);
+
+    // Portofolio default masih private -> publik tetap 404
+    const publicRes = await request(app).get(`/api/portfolios/${nim}`);
+    expect(publicRes.status).toBe(404);
+
+    // Admin tetap bisa mengakses portofolio private -> 200
+    const adminRes = await request(app)
+      .get(`/api/admin/portfolios/${nim}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.success).toBe(true);
+    expect(adminRes.body.data.nim).toBe(nim);
+    expect(adminRes.body.data.portfolio_visibility).toBe("private");
+    expect(adminRes.body.data.achievements).toHaveLength(1);
+    expect(adminRes.body.data.achievements[0].title).toBe(
+      "Juara 1 Kompetisi Cloud Nasional",
+    );
+  });
+
+  it("401, 403 & 404: protects GET /api/admin/portfolios/:nim", async () => {
+    const adminToken = getAdminToken();
+    const { nim, studentToken, evidenceUrls } =
+      await registerStudentAndSubmitAchievement();
+    createdFiles.push(...evidenceUrls);
+
+    const noAuthRes = await request(app).get(`/api/admin/portfolios/${nim}`);
+    expect(noAuthRes.status).toBe(401);
+
+    const studentRes = await request(app)
+      .get(`/api/admin/portfolios/${nim}`)
+      .set("Authorization", `Bearer ${studentToken}`);
+    expect(studentRes.status).toBe(403);
+
+    const notFoundRes = await request(app)
+      .get("/api/admin/portfolios/9999999999")
+      .set("Authorization", `Bearer ${adminToken}`);
     expect(notFoundRes.status).toBe(404);
   });
 });
