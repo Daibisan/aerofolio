@@ -419,7 +419,10 @@ export function StudentOrganizationsPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-              {tr(currentLang, 'orgFormDesc')}
+              {tr(currentLang, 'orgFormDesc')}{' '}
+              <span className="text-[#3E5C76] font-normal">
+                {tr(currentLang, 'optionalLabel')}
+              </span>
             </label>
             <textarea
               rows={3}

@@ -291,7 +291,10 @@ export function StudentProfilePage() {
 
         <div>
           <label className="block text-xs font-semibold text-[#0B253A] mb-1">
-            {tr(currentLang, 'profBio')}
+            {tr(currentLang, 'profBio')}{' '}
+            <span className="text-[#3E5C76] font-normal">
+                {tr(currentLang, 'optionalLabel')}
+            </span>
           </label>
           <textarea
             rows={3}
