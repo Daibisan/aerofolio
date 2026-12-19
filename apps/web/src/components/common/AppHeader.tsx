@@ -104,18 +104,14 @@ export function AppHeader({
             <button
               type="button"
               onClick={() => setLanguage('id')}
-              className={
-                currentLang === 'id' ? activeLangCls : inactiveLangCls
-              }
+              className={currentLang === 'id' ? activeLangCls : `${inactiveLangCls} cursor-pointer`}
             >
               ID
             </button>
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={
-                currentLang === 'en' ? activeLangCls : inactiveLangCls
-              }
+              className={currentLang === 'en' ? activeLangCls : `${inactiveLangCls} cursor-pointer`}
             >
               EN
             </button>
