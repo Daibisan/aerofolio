@@ -131,6 +131,15 @@ Once running, verify the endpoints:
 * **Health Check:** `http://localhost:3000/health`
 * **Swagger UI Docs:** `http://localhost:3000/api-docs` (available when `NODE_ENV !== "production"`)
 
+### 8. Inspect the Database with Prisma Studio (Optional)
+
+To view or manage database records through a visual GUI in your browser, run:
+
+```bash
+pnpm --filter api db:studio
+
+```
+
 ---
 
 ## Running Automated Tests
@@ -177,5 +186,6 @@ pnpm --filter api test:watch
 | `db:migrate` | Create and apply Prisma migrations (`prisma migrate dev`) |
 | `db:push` | Push Prisma schema directly to database (`prisma db push`) |
 | `db:seed` | Seed default admin user (`tsx prisma/seed.ts`) |
+| `db:studio` | Open visual database GUI (`npx prisma studio`) |
 | `uploads:check` | Preview orphaned files in `uploads/` not referenced in DB (`--dry-run`) |
 | `uploads:clean` | Delete orphaned files in `uploads/` not referenced in DB |
