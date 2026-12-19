@@ -23,7 +23,6 @@ Run from the **monorepo root** (`aerofolio/`):
 git clone <repository-url>
 cd aerofolio
 pnpm install
-
 ```
 
 ### 2. Build the Shared Package (`@aerofolio/shared`)
@@ -33,7 +32,6 @@ pnpm install
 ```bash
 pnpm build:shared
 # or: pnpm --filter @aerofolio/shared build
-
 ```
 
 ### 3. Configure Environment Variables
@@ -42,7 +40,6 @@ Copy `.env.example` inside `apps/api` to `.env`:
 
 ```bash
 cp apps/api/.env.example apps/api/.env
-
 ```
 
 Default configuration in `apps/api/.env`:
@@ -56,7 +53,7 @@ JWT_EXPIRES_IN="7d"
 CORS_ORIGIN="http://localhost:5173"
 ADMIN_EMAIL="admin@aerofolio.ac.id"
 ADMIN_PASSWORD="AdminPassword123!"
-
+DEMO_STUDENT_EMAIL="student@mhs.uinjkt.ac.id"
 ```
 
 > **Note:** `JWT_SECRET` and `ADMIN_PASSWORD` must each be at least **8 characters** long (enforced by Zod validation in `src/config/env.ts`).
@@ -67,14 +64,12 @@ Start the `aerofolio-postgres` container (mapped to host port **`5433`** to avoi
 
 ```bash
 docker compose -f apps/api/docker-compose.yml up -d
-
 ```
 
 Verify that the container is healthy:
 
 ```bash
 docker ps
-
 ```
 
 ### 5. Apply Database Schema & Generate Prisma Client
@@ -90,7 +85,6 @@ pnpm --filter api db:push
 
 # Or use Prisma Migrate if working with migration history
 pnpm --filter api db:migrate
-
 ```
 
 ### 6. Seed Default Admin Account
@@ -99,13 +93,25 @@ Create the initial admin account using `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `
 
 ```bash
 pnpm --filter api db:seed
-
 ```
 
 Default admin credentials:
 
 * **Email:** `admin@aerofolio.ac.id`
 * **Password:** `AdminPassword123!`
+
+### 6b. Seed Demo Portfolio Data (Optional)
+
+To populate **80 demo records** (20 achievements with mixed `verified`/`pending`/`rejected` statuses, 20 organizations, 20 trainings, and 20 community services) for testing pagination:
+
+1. Register a student account via the app or `POST /api/auth/register`.
+2. Set `DEMO_STUDENT_EMAIL` in `apps/api/.env` to that student's email.
+3. Ensure the master dummy assets (`dummy-pdf.pdf`, `dummy-jpg.jpg`, `dummy-png.png`) exist inside `apps/api/prisma/assets/`.
+4. Run:
+
+```bash
+pnpm --filter api db:seed:demo
+```
 
 ### 7. Start the Backend Server
 
@@ -114,7 +120,6 @@ Default admin credentials:
 ```bash
 pnpm dev:api
 # or: pnpm --filter api dev
-
 ```
 
 **Production build & start:**
@@ -122,7 +127,6 @@ pnpm dev:api
 ```bash
 pnpm build:api
 pnpm --filter api start
-
 ```
 
 Once running, verify the endpoints:
@@ -137,14 +141,13 @@ To view or manage database records through a visual GUI in your browser, run:
 
 ```bash
 pnpm --filter api db:studio
-
 ```
 
 ---
 
 ## Running Automated Tests
 
-The integration test suite uses **Vitest** and **Supertest** (`47` tests across `12` test files). By default, running tests loads `.env.test` (if present) and falls back to `.env`:
+The integration test suite uses **Vitest** and **Supertest** (`49` tests across `12` test files). By default, running tests loads `.env.test` (if present) and falls back to `.env`:
 
 ```bash
 # Run all integration tests once
@@ -153,7 +156,6 @@ pnpm test:api
 
 # Run tests in watch mode
 pnpm --filter api test:watch
-
 ```
 
 > **Tip:** Integration tests truncate database tables between test cases. If you want to isolate test data from your development database, create `apps/api/.env.test` pointing to a separate test database URL.
@@ -186,6 +188,7 @@ pnpm --filter api test:watch
 | `db:migrate` | Create and apply Prisma migrations (`prisma migrate dev`) |
 | `db:push` | Push Prisma schema directly to database (`prisma db push`) |
 | `db:seed` | Seed default admin user (`tsx prisma/seed.ts`) |
+| `db:seed:demo` | Seed 80 demo portfolio items (20 per module) for pagination testing (`tsx prisma/seed-demo.ts`) |
 | `db:studio` | Open visual database GUI (`npx prisma studio`) |
 | `uploads:check` | Preview orphaned files in `uploads/` not referenced in DB (`--dry-run`) |
 | `uploads:clean` | Delete orphaned files in `uploads/` not referenced in DB |
