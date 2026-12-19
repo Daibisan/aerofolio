@@ -63,11 +63,16 @@ const listPublicPortfolios = async (query: PublicPortfolioQuery) => {
   return { data, meta };
 };
 
-const getPublicPortfolioByNim = async (nim: string) => {
+const findPortfolioByNim = async (
+  nim: string,
+  options: { publicOnly?: boolean } = {},
+) => {
+  const { publicOnly = true } = options;
+
   const profile = await prisma.studentProfile.findFirst({
     where: {
       nim,
-      portfolio_visibility: "public",
+      ...(publicOnly ? { portfolio_visibility: "public" } : {}),
     },
     include: {
       user: {
@@ -100,6 +105,9 @@ const getPublicPortfolioByNim = async (nim: string) => {
     avatar_url: profile.avatar_url,
     contact_email: profile.personal_email ?? profile.user.email,
     bio: profile.bio,
+    ...(!publicOnly
+      ? { portfolio_visibility: profile.portfolio_visibility }
+      : {}),
     achievements: profile.achievements.map((a) => ({
       id: a.id,
       title: a.name,
@@ -134,7 +142,14 @@ const getPublicPortfolioByNim = async (nim: string) => {
   };
 };
 
+const getPublicPortfolioByNim = async (nim: string) =>
+  findPortfolioByNim(nim, { publicOnly: true });
+
+const getAdminPortfolioByNim = async (nim: string) =>
+  findPortfolioByNim(nim, { publicOnly: false });
+
 export const portfolioService = {
   listPublicPortfolios,
   getPublicPortfolioByNim,
+  getAdminPortfolioByNim,
 };
